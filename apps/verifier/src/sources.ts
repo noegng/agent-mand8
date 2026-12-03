@@ -8,15 +8,17 @@ import { normalize } from "viem/ens";
 import type { Mandate, Proposal, TreasuryReport, VoteRationale, Vote, HcsRef } from "../../../packages/types/src/index.ts";
 import { parseReason, type Evidence } from "./verify.ts";
 
-const MIRROR = process.env.AM_MIRROR ?? "https://testnet.mirrornode.hedera.com/api/v1";
+// Lisible dans Node (variables d'environnement) comme dans le navigateur (valeurs par défaut).
+const env = (key: string): string | undefined => (globalThis as any).process?.env?.[key];
+const MIRROR = env("AM_MIRROR") ?? "https://testnet.mirrornode.hedera.com/api/v1";
 const HEDERA_TESTNET_COIN = BigInt((0x80000000 | 296) >>> 0); // ENSIP-11
 
 const hedera = createPublicClient({
   chain: defineChain({ id: 296, name: "Hedera testnet", nativeCurrency: { name: "HBAR", symbol: "HBAR", decimals: 18 },
-    rpcUrls: { default: { http: [process.env.AM_HEDERA_RPC ?? "https://testnet.hashio.io/api"] } } }),
+    rpcUrls: { default: { http: [env("AM_HEDERA_RPC") ?? "https://testnet.hashio.io/api"] } } }),
   transport: http(),
 });
-const ens = createPublicClient({ chain: sepolia, transport: http(process.env.SEPOLIA_RPC ?? "https://ethereum-sepolia-rpc.publicnode.com") });
+const ens = createPublicClient({ chain: sepolia, transport: http(env("SEPOLIA_RPC") ?? "https://ethereum-sepolia-rpc.publicnode.com") });
 
 const governorAbi = parseAbi([
   "function proposalSnapshot(uint256) view returns (uint256)",
@@ -66,7 +68,7 @@ type Published<T> = T & { published: HcsRef };
 
 function decodeMessage(m: any): any | null {
   try {
-    const body = JSON.parse(Buffer.from(m.message, "base64").toString("utf8"));
+    const body = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m.message), c => c.charCodeAt(0))));
     if (body?.v !== 1 || typeof body.type !== "string") return null;
     return { ...body, published: { topicId: m.topic_id, sequence: String(m.sequence_number), consensusTimestamp: m.consensus_timestamp } };
   } catch { return null; }
