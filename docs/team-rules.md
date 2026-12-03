@@ -19,6 +19,8 @@ Idée : **délégués de vote à mandat** (`docs/spec.md`, `docs/demo-flow.md`).
   règle chiffrée avant signature, abstention motivée), achat du rapport en x402 (option), interface web (mandats, proposition, votes,
   vérification, changement de délégation).
 - **Dev C (si recrue)** : reprend l'interface web de Dev B, ou ENS (identité des délégués, ENSIP-26) à la place de Dev A, selon son profil.
+- **Hébergement (décision n°12)** : front sur Vercel (Dev B), back sur Railway (Dev A, `apps/backend`). Le back fait tourner les agents de Dev B (`startDelegates` de `apps/agent`) et ouvre les scrutins. Le vérificateur tourne dans le navigateur.
+- Tâches du build, dans l'ordre : `docs/plan.md`, « Tâches du build ».
 - Pitch, vidéo, README : tous, à partir du gel.
 
 ## 2. Propriété des fichiers
@@ -28,7 +30,7 @@ Un agent **ne modifie que les fichiers de son dev**. S'il a besoin d'un changeme
 | Dev A | Dev B | Dev C (si recrue) | Partagés (commit dédié, annoncé dans la PR) |
 |---|---|---|---|
 | `contracts/**` | `apps/agent/**` | `apps/web/**` (sinon Dev B) | `docs/interfaces.md`, `packages/types/**` (types + fixtures JSON) |
-| `apps/verifier/**`, `apps/ens/**` | `packages/mandate/**` (règle pure) | `apps/ens/**` (s'il reprend ENS) | `docs/spec.md`, `docs/demo-flow.md` |
+| `apps/verifier/**`, `apps/backend/**`, `apps/ens/**` | `packages/mandate/**` (règle pure) | `apps/ens/**` (s'il reprend ENS) | `docs/spec.md`, `docs/demo-flow.md` |
 | `scripts/**`, `docs/PROOF.md` | | | |
 | `spikes/a-*` | `spikes/b-*` | `spikes/c-*` | |
 
