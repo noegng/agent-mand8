@@ -5,21 +5,13 @@
 //
 // Formats : packages/types (contrats v1, docs/interfaces.md, figés le 3 déc.).
 
-import type { Mandate, Proposal, TreasuryReport, Vote } from "../../types/src/index.ts";
+import type { Clause, Mandate, Proposal, TreasuryReport, Vote } from "../../types/src/index.ts";
 
-export type { Vote };
+export type { Clause, Vote };
 
 /** Convention v1 : un rapport est valable 30 jours avant le snapshot (docs/interfaces.md). */
 export const REPORT_VALIDITY_SECONDS = 30 * 86_400;
 
-export type Clause =
-  | "minimum-reserve"
-  | "unknown-action"
-  | "missing-report"
-  | "asset-mismatch"
-  | "report-after-snapshot"
-  | "stale-report"
-  | "invalid-report";
 
 export type Decision = { vote: Vote; clause: Clause; reason: string };
 

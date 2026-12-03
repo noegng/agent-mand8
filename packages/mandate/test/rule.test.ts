@@ -102,3 +102,21 @@ test("abstention quand le rapport est daté de la seconde du snapshot ou après"
 test("le rapport daté de la seconde qui précède le snapshot reste valable", () => {
   assert.equal(expectedVote(growth, proposal, { ...report, asOf: String(snapshot - 1) }).vote, "for");
 });
+
+test("les clauses de la fixture partagée sont celles que calcule la règle", () => {
+  for (const verdict of local.verdicts) {
+    if (verdict.status === "pending") continue;
+    const mandate = local.mandates.find((m) => m.delegate === verdict.recorded.delegate)!;
+    assert.equal(verdict.clause, expectedVote(mandate, proposal, report).clause);
+  }
+});
+
+test("l'exemple divergent de la fixture contredit bien la règle", () => {
+  const example = local.divergentExample;
+  assert.equal(example.status, "divergent");
+  if (example.status === "pending") return;
+  const mandate = local.mandates.find((m) => m.delegate === example.recorded.delegate)!;
+  const decision = expectedVote(mandate, proposal, report);
+  assert.equal(example.expected, decision.vote);
+  assert.notEqual(example.recorded.vote, decision.vote);
+});
