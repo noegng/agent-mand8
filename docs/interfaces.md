@@ -16,6 +16,14 @@ Changer un contrat = commit dédié, annoncé dans la PR, fixtures et tests mis 
 - `Verdict.clause` : identifiant stable (`minimum-reserve`, `stale-report`, `report-after-snapshot`…, cf. `packages/mandate`). L'interface fait le libellé.
 - `Verdict.missing` : liste parmi `vote`, `mandate`, `report`, `rationale`.
 
+## Messages HCS (décidé par Noé le 3 déc.)
+- **Un topic par délégué**, dont la submit key est la clé du délégué. Il y publie ses mandats et ses justifications. C'est ce topic que pointe son nom ENS (`hedera-mandate-topic`). Une justification publiée ailleurs n'est pas reconnue par le vérificateur.
+- **Un topic pour la source du rapport**, dont la submit key appartient à la source. Il porte les rapports de trésorerie.
+- Chaque message est un JSON UTF-8 : `{"type": "mandate" | "rationale" | "report", "v": 1, ...}`. Le reste du message est l'objet de `packages/types` **sans** `published` (`Mandate`, `VoteRationale`, `TreasuryReport`). `published` est reconstruit par le lecteur à partir du mirror node (`topic_id`, `sequence_number`, `consensus_timestamp`).
+- Le lecteur ignore un message illisible, de `type` inconnu ou de `v` différent de 1. Il ne le traite pas comme une erreur.
+- Rapport : `asOf` vaut la seconde entière du `consensus_timestamp` de sa publication, et non une date déclarée par la source (décision n°7).
+- Hash d'un document (mandat, rapport) : SHA-256 du JSON canonique du message tel que publié (RFC 8785).
+
 ## Objets à définir
 | Objet | Produit par | Lu par | Contenu clé (à préciser) |
 |---|---|---|---|
