@@ -95,7 +95,7 @@
         "consensusTimestamp": "1800000000.000000001"
       },
       "reportId": "local-report-1",
-      "clause": "Minimum reserve: 9 months"
+      "clause": "minimum-reserve"
     },
     {
       "status": "faithful",
@@ -114,7 +114,26 @@
         "consensusTimestamp": "1800000001.000000001"
       },
       "reportId": "local-report-1",
-      "clause": "Minimum reserve: 6 months"
+      "clause": "minimum-reserve"
     }
-  ]
+  ],
+  "divergentExample": {
+    "status": "divergent",
+    "expected": "against",
+    "recorded": {
+      "governor": "0x0000000000000000000000000000000000000001",
+      "proposalId": "42",
+      "delegate": "0x000000000000000000000000000000000000000a",
+      "vote": "for",
+      "weight": "60",
+      "transactionHash": "0x0000000000000000000000000000000000000000000000000000000000000003"
+    },
+    "mandate": {
+      "topicId": "0.0.100",
+      "sequence": "1",
+      "consensusTimestamp": "1800000000.000000001"
+    },
+    "reportId": "local-report-1",
+    "clause": "minimum-reserve"
+  }
 }
