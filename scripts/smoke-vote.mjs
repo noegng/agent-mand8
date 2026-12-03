@@ -26,6 +26,11 @@ const client = hederaClient(account.id, ecdsaKey(account.key));
 
 try {
   if (await governor.hasVoted(proposalId, wallet.address)) { console.log(name, "a déjà voté"); process.exit(0); }
+  // Le vote n'est accepté qu'une fois le scrutin ouvert (état Active = 1), après le délai de vote.
+  for (let i = 0; (await governor.state(proposalId)) === 0n; i++) {
+    if (i > 60) throw new Error("scrutin toujours en attente après 2 min");
+    await new Promise(r => setTimeout(r, 2000));
+  }
   const snapshotSeconds = (await governor.proposalSnapshot(proposalId)).toString();
   const proposal = { governor: d.governor, proposalId, snapshotSeconds, asset: d.token, allocation: process.env.AM_ALLOCATION ?? "30000" };
 
@@ -46,11 +51,17 @@ try {
     ? `INJECTED DIVERGENT EXAMPLE: votes ${vote} although the mandate requires ${decision.vote} (${decision.reason}).`
     : `${decision.reason}. ${months === null ? "" : `${months} months of expenses would remain; mandate minimum: ${mandate.minimumMonths}.`}`.trim();
 
-  const tx = await new TopicMessageSubmitTransaction({ topicId: delegate.topic, message: envelope("rationale", {
-    governor: d.governor, proposalId, delegate: delegate.address, vote, mandate: mandate.published,
-    reportId: report?.id ?? "none", explanation }) }).execute(client);
-  const sequence = (await tx.getReceipt(client)).topicSequenceNumber.toString();
-  console.log("justification", `${delegate.topic}/${sequence}`, HASHSCAN + tx.transactionId);
+  // Reprise : une justification déjà publiée pour ce scrutin et ce vote est réutilisée, pas republiée.
+  const previous = own.find(m => m.type === "rationale" && m.proposalId === proposalId && m.vote === vote);
+  let sequence = previous?.published.sequence;
+  if (sequence) console.log("justification déjà publiée", `${delegate.topic}/${sequence}`);
+  else {
+    const tx = await new TopicMessageSubmitTransaction({ topicId: delegate.topic, message: envelope("rationale", {
+      governor: d.governor, proposalId, delegate: delegate.address, vote, mandate: mandate.published,
+      reportId: report?.id ?? "none", explanation }) }).execute(client);
+    sequence = (await tx.getReceipt(client)).topicSequenceNumber.toString();
+    console.log("justification", `${delegate.topic}/${sequence}`, HASHSCAN + tx.transactionId);
+  }
 
   const reason = `hcs:${delegate.topic}/${sequence} ${vote} (${decision.clause})`;
   await confirmed(`vote ${name} ${vote}`, await governor.castVoteWithReason(proposalId, toSupport(vote), reason));
