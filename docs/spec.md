@@ -4,7 +4,7 @@ Proposition de périmètre pour le hackathon. Cible principale Hedera Smartest D
 
 ## Parcours et responsabilités
 
-1. Chaque délégué publie son adresse, son mandat versionné et une règle d’abstention sur HCS. Le détenteur appelle delegate sur le token ERC20Votes avant le snapshot du Governor.
+1. Chaque délégué publie son adresse, son mandat versionné et une règle d’abstention sur HCS. Son nom ENS résout vers cette adresse et pointe vers le topic de ses mandats. Le détenteur appelle delegate sur le token ERC20Votes avant le snapshot du Governor.
 2. Le service détecte ProposalCreated sur le Governor configuré. Le MVP reconnaît une seule action de trésorerie, un engagement de jetons de test. Il décode la cible et le montant depuis les données exécutables.
 3. Chaque agent rapproche l’action de son mandat et du rapport de trésorerie daté. Le modèle explique le compromis et cite les éléments utilisés. Une règle vérifie les limites chiffrées avant signature. Une cible inconnue, une source absente ou un rapport périmé conduisent à une abstention motivée.
 4. Le délégué publie sa justification et la référence au mandat sur HCS puis appelle castVoteWithReason. À la reprise, vérifier hasVoted et rechercher le reçu avant toute nouvelle tentative.
@@ -17,4 +17,4 @@ Deux délégués disposant chacun de voix votent en sens opposé sur la même pr
 
 ## Ordre de réalisation proposé
 
-D’abord relier un Governor local à la lecture des mandats et aux votes. Ensuite porter ce circuit sur Hedera testnet et vérifier les reçus, puis connecter HCS et le modèle. Ajouter l’achat de rapport x402 si le circuit de vote est reproductible. Identité ERC-8004, débat public et exécution de l’allocation viennent ensuite. L’heure de gel reste à fixer avec l’équipe.
+D’abord relier un Governor local à la lecture des mandats et aux votes. Ensuite porter ce circuit sur Hedera testnet et vérifier les reçus, puis connecter HCS et le modèle. Ajouter l’achat de rapport x402 si le circuit de vote est reproductible. Identité ERC-8004, débat public et exécution de l’allocation viennent ensuite. Gel : mercredi 9 déc., 21:00 heure de Paris.

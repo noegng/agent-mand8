@@ -1,4 +1,4 @@
-# Contrats partagés (v0, brouillon — à figer à l'étape 6)
+# Contrats partagés (v1, conventions figées le 3 déc.)
 
 **Source de vérité, une fois créée : `packages/types/src/index.ts`** (types commentés + fixtures JSON). Ce fichier en résume les règles.
 Changer un contrat = commit dédié, annoncé dans la PR, fixtures et tests mis à jour dans le même commit.
@@ -7,7 +7,10 @@ Changer un contrat = commit dédié, annoncé dans la PR, fixtures et tests mis 
 - Montants en plus petite unité du token, chaînes décimales (jamais de flottants) ; `bigint` en JS.
 - Adresses EVM en minuscules avec `0x` ; identifiants Hedera au format `0.0.x` quand ils viennent du mirror node.
 - Horodatages HCS : `consensus_timestamp` du mirror node, tel quel (chaîne).
-- Hash des documents (mandat, rapport) : à décider (SHA-256 du JSON canonique ?).
+- Hash des documents (mandat, rapport) : SHA-256 du JSON canonique (RFC 8785, JCS), en hexadécimal minuscule avec `0x`. Décidé le 3 déc.
+- Mandat en vigueur : le dernier mandat du délégué publié strictement avant le début de la seconde du snapshot. Un mandat publié pendant cette seconde compte pour le scrutin suivant. Décidé le 3 déc.
+- Rapport de trésorerie : valide 30 jours avant le snapshot. Il est authentifié par sa publication sur un topic HCS dont seule la source détient la submit key. Le délégué le référence par topic, numéro de séquence et hash. Un rapport plus ancien entraîne une abstention motivée. Décidé le 3 déc.
+- Identité des délégués : nom ENS qui résout vers l'adresse EVM du délégué et pointe vers le topic HCS de ses mandats. Format exact (ENSIP-26, Sepolia) à vérifier au spike ENS.
 
 ## Objets à définir
 | Objet | Produit par | Lu par | Contenu clé (à préciser) |
@@ -37,4 +40,4 @@ En mode local, le web peut retrouver le verdict correspondant dans `packages/typ
 
 `packages/types/src/index.ts` décrit les objets échangés. Pour le parcours principal, importer `packages/types/fixtures/local.json` comme LocalScenario. Toutes les adresses, références HCS et transactions de ce fichier sont fictives. Les deux délégués utilisent le même rapport, exprimé dans la même unité que l’allocation. L’exemple de reçu porte sur 60 et 40 voix. Le rapprochement se fait par Governor, identifiant de proposition et adresse du délégué.
 
-Proposition pour le snapshot en secondes : prendre le dernier mandat du délégué publié strictement avant le début de la seconde du snapshot. Un mandat publié pendant cette seconde sera éligible au scrutin suivant. Restent à valider en équipe la durée de validité des rapports, leur authentification, la convention de snapshot et l’API du vérificateur.
+Proposition pour le snapshot en secondes : prendre le dernier mandat du délégué publié strictement avant le début de la seconde du snapshot. Un mandat publié pendant cette seconde sera éligible au scrutin suivant. Convention de snapshot, validité et authentification des rapports : figées ci-dessus (3 déc.). L’API du vérificateur reste à relire avec Dev B en début de build.
