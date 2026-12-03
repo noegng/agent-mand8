@@ -1,0 +1,9 @@
+{
+  "name": "@agentic-markets/verifier",
+  "private": true,
+  "type": "module",
+  "exports": "./src/verify.ts",
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\""
+  }
+}

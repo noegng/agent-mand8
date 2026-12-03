@@ -22,3 +22,7 @@ Chaque transaction réelle de la démo : quoi, lien HashScan, date. Le jury vér
 | 2026-12-04 | Amorçage : délégation de 60 voix à Réserve | https://hashscan.io/testnet/transaction/0x8785141c806dddbb2e4080b2aa527c7cbbdb98a44975b7df75278c61dc038d8a |
 | 2026-12-04 | Amorçage : délégation de 40 voix à Croissance | https://hashscan.io/testnet/transaction/0x79c94bc62999b963dbcd78c884acd0e549246f1fdb72229652d7070eed0f1bc2 |
 | 2026-12-04 | ENS : `reserve.` et `growth.mandate-delegates.eth` pointent vers les délégués et leurs topics ; `hedera-governor` sur le parent | https://sepolia.etherscan.io/tx/0x82eb5f30584933f423dc4309877d2891bb586a123f62d75a6686b8ba2cd3831e |
+| 2026-12-03 | Spike ENS (Sepolia, ENSv2) : resolver des délégués 0x4aC8f786aC9fBa2FfA6f7e3f5721A00a241C7f20 (VerifiableFactory) | https://sepolia.etherscan.io/tx/0xc2c635e5a5ddfcefc0b65f089a24b16a4add6038d5cb2ecb60979c3853afb187 |
+| 2026-12-03 | Spike ENS : commit de `mandate-delegates.eth` | https://sepolia.etherscan.io/tx/0xac0c3022e130503bccf04b10cbe101c576e0d8f98be433c9d9671f1ba342591a |
+| 2026-12-03 | Spike ENS : register de `mandate-delegates.eth` (1 an, 8 MockUSDC) | https://sepolia.etherscan.io/tx/0x6669737744e9990e6d36b55c4b227569963881c0c06e365b7be54a35dbd14d8f |
+| 2026-12-03 | Spike ENS : `reserve.` et `growth.mandate-delegates.eth` avec adresse Hedera testnet (coinType 0x80000128), `agent-context` et `hedera-mandate-topic`, relus par le Universal Resolver | https://sepolia.etherscan.io/tx/0x2ab46d242cfe45d5056ec4ba84986ca0d6bbc8b86562f466e60ec88fd7165370 |
