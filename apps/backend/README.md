@@ -16,7 +16,7 @@ PORT=8794 AM_CORS_ORIGINS="http://localhost:3000" node --env-file=/chemin/vers/.
 En local, les clés des délégués sont lues dans `state/testnet.json`.
 
 ## Railway
-- Service relié au repo, avec la racine du repo comme répertoire. Le fichier de config est `apps/backend/railway.json` (build : `npm ci` d'`apps/agent` et d'`apps/backend` ; démarrage : `node apps/backend/src/server.ts` ; healthcheck sur `/api/status`).
+- Service relié au repo, avec la racine du repo comme répertoire. Le fichier de config est `railway.json` à la racine, lu par défaut par Railway (build : `npm ci` d'`apps/agent` et d'`apps/backend` ; démarrage : `node apps/backend/src/server.ts` ; healthcheck sur `/api/status`).
 - Variables :
   - `HEDERA_PRIVATE_KEY` : la clé de la détentrice, vérifiée contre `deployments/testnet.json` ;
   - `AM_ACCOUNTS_JSON` : le contenu de `state/testnet.dev-b.json` (comptes des délégués) ;
