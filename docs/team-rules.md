@@ -1,6 +1,6 @@
 # Règles d'équipe — à lire par chaque agent avant de coder
 
-ETHGlobal Agentic Markets (en ligne, 3 → 10 déc. 2026). Track visé : **Hedera — Smartest DeFi Agent** (+ ENS en second, engagé le 3 déc.).
+ETHGlobal Agentic Markets (en ligne, 3 → 6 déc. 2026 ; appel finaliste le 7). Track visé : **Hedera — Smartest DeFi Agent** (+ ENS en second, engagé le 3 déc.).
 Réseau : Hedera testnet uniquement. **Gel des fonctionnalités : dim. 6 déc. 10:00 Paris. Soumission : dim. 6 déc. 18:00 Paris (12:00 ET). Appel finaliste : lun. 7 déc. 18:00 Paris.**
 Deux devs aujourd'hui (un 3e recherché : à 3, le prix finaliste passe de 250 à 1 000 USDC par personne), un agent Claude par dev,
 en parallèle. Le but de ces règles : ne jamais se marcher dessus.
