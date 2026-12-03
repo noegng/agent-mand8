@@ -7,11 +7,13 @@ Des délégués IA votent sur des propositions de trésorerie selon un mandat pu
 Depuis la racine du dépôt, lancer le scénario avec Node.js, sans dépendance ni compte Hedera.
 
 ```sh
-node spikes/mandate.mjs
+npm test   # ou : node spikes/mandate.mjs
 ```
 
 Le scénario local compare deux votes simulés à leurs mandats, puis injecte un vote divergent pour vérifier sa détection. Le script quitte avec une erreur si une assertion échoue.
 
 ## Travailler ensemble
 
-Partir de la branche main à jour, développer sur une branche dédiée et ouvrir une pull request. La spécification globale et la répartition des rôles seront décidées en équipe. Les essais réseau du projet utilisent Hedera testnet.
+Lire d'abord [`CLAUDE.md`](CLAUDE.md) puis [`docs/team-rules.md`](docs/team-rules.md) : rôles, propriété des fichiers,
+branches `dev-a/*` `dev-b/*` `dev-c/*`, PR vers `main`, `npm test` vert avant de fusionner. Avancement dans
+[`docs/plan.md`](docs/plan.md). Hedera testnet uniquement ; copier `.env.example` en `.env`, jamais commité.
