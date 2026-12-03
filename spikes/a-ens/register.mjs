@@ -96,12 +96,18 @@ await send(resolver, "multicall", [calls]);
 // 4. Relecture par le Universal Resolver (aucune adresse en dur côté lecture).
 for (const d of delegates) {
   const name = normalize(d.name);
-  const got = {
+  // Le RPC public est réparti sur plusieurs nœuds : un nœud en retard peut renvoyer null juste après le multicall.
+  let got;
+  for (let i = 0; i < 5; i++) {
+    got = {
     hedera: await pub.getEnsAddress({ name, coinType: BigInt(HEDERA_TESTNET_COIN) }),
     eth: await pub.getEnsAddress({ name }),
     topic: await pub.getEnsText({ name, key: "hedera-mandate-topic" }),
     context: await pub.getEnsText({ name, key: "agent-context" }),
-  };
+    };
+    if (got.hedera && got.topic) break;
+    await delay(3000);
+  }
   console.log(d.name, got);
   assert.equal(got.hedera?.toLowerCase(), d.addr.toLowerCase());
   assert.equal(got.topic, topic);
