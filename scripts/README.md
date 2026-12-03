@@ -6,6 +6,8 @@ Hedera testnet et Sepolia uniquement. Le `.env` (hors git) fournit `HEDERA_PRIVA
 npm ci && (cd ../contracts && forge build)
 node --env-file=/chemin/vers/.env bootstrap.mjs   # comptes, jeton, Governor, topics, mandats, rapport, délégations
 node --env-file=/chemin/vers/.env ens.mjs         # noms ENS des délégués (Sepolia), à partir du déploiement
+node --env-file=/chemin/vers/.env propose.mjs     # ouvre un scrutin : engager 30 000 sur 100 000
+node --env-file=/chemin/vers/.env smoke-vote.mjs reserve <proposalId> [--diverge]   # vote de fumée sans modèle
 ```
 
 - `bootstrap.mjs` peut être relancé : chaque étape réussie est notée dans `state/testnet.json` et sautée ensuite. Ce fichier contient les clés générées des délégués et du second détenteur. Il est ignoré par git, ne le partagez jamais. Pour repartir de zéro, déplacez-le ailleurs.
@@ -15,3 +17,5 @@ node --env-file=/chemin/vers/.env ens.mjs         # noms ENS des délégués (Se
   - sur le nom parent : `hedera-governor` et `hedera-report-topic`.
 
   Il relit ensuite le tout par le Universal Resolver.
+
+- `smoke-vote.mjs` remplace l'agent pour les tests : `packages/mandate` décide, la justification est publiée sur le topic du délégué, puis `castVoteWithReason` la cite. Avec `--diverge`, le script vote à l'opposé de la règle et l'explication commence par « INJECTED DIVERGENT EXAMPLE ».

@@ -60,3 +60,34 @@ export async function confirmed(label, tx) {
 export function envelope(type, body) {
   return JSON.stringify({ type, v: 1, ...body });
 }
+
+/** Messages d'un topic HCS au format convenu, avec `published` reconstruit depuis le mirror node. */
+export async function readTopic(topicId) {
+  const out = [];
+  let url = `${MIRROR}/topics/${topicId}/messages?order=asc&limit=100`;
+  while (url) {
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`mirror HTTP ${res.status} sur ${url}`);
+    const page = await res.json();
+    for (const m of page.messages) {
+      let body;
+      try { body = JSON.parse(Buffer.from(m.message, "base64").toString("utf8")); } catch { continue; }
+      if (body?.v !== 1 || typeof body.type !== "string") continue;
+      out.push({ ...body, published: { topicId: m.topic_id, sequence: String(m.sequence_number), consensusTimestamp: m.consensus_timestamp } });
+    }
+    url = page.links?.next ? new URL(page.links.next, MIRROR).href.replace("/api/v1/api/v1", "/api/v1") : null;
+  }
+  return out;
+}
+
+export const GOVERNOR_ABI = [
+  "function propose(address[] targets, uint256[] values, bytes[] calldatas, string description) returns (uint256)",
+  "function proposalSnapshot(uint256) view returns (uint256)",
+  "function proposalDeadline(uint256) view returns (uint256)",
+  "function state(uint256) view returns (uint8)",
+  "function hasVoted(uint256, address) view returns (bool)",
+  "function castVoteWithReason(uint256 proposalId, uint8 support, string reason) returns (uint256)",
+  "event ProposalCreated(uint256 proposalId, address proposer, address[] targets, uint256[] values, string[] signatures, bytes[] calldatas, uint256 voteStart, uint256 voteEnd, string description)",
+  "event VoteCast(address indexed voter, uint256 proposalId, uint8 support, uint256 weight, string reason)",
+];
+export const TOKEN_ABI = ["function transfer(address, uint256) returns (bool)", "function delegate(address)", "function getVotes(address) view returns (uint256)"];
