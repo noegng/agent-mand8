@@ -20,3 +20,9 @@ Changer un contrat = commit dédié, annoncé dans la PR, fixtures et tests mis 
 
 ## API vérificateur → web
 À définir (Dev A ↔ Dev B). En `AM_MODE=local`, le web lit les fixtures de `packages/types/fixtures/*.json` (mêmes formes).
+
+## Brouillon utilisable en local (à relire ensemble)
+
+`packages/types/src/index.ts` décrit les objets échangés. Pour le parcours principal, importer `packages/types/fixtures/local.json` comme LocalScenario. Toutes les adresses, références HCS et transactions de ce fichier sont fictives. Les deux délégués utilisent le même rapport, exprimé dans la même unité que l’allocation. L’exemple de reçu porte sur 60 et 40 voix. Le rapprochement se fait par Governor, identifiant de proposition et adresse du délégué.
+
+Proposition pour le snapshot en secondes : prendre le dernier mandat du délégué publié strictement avant le début de la seconde du snapshot. Un mandat publié pendant cette seconde sera éligible au scrutin suivant. Restent à valider en équipe la durée de validité des rapports, leur authentification, la convention de snapshot et l’API du vérificateur.
