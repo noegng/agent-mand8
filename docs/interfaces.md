@@ -52,6 +52,27 @@ Proposition à relire avec Dev B. Le web connaît le Governor, le proposalId et 
 
 En mode local, le web peut retrouver le verdict correspondant dans `packages/types/fixtures/local.json` avec les mêmes identifiants. Le service HTTP relève du build après validation de la checklist.
 
+## Déploiement : front Vercel, back Railway (décision n°12)
+
+**Vérificateur dans le navigateur (Dev A → web).** `apps/verifier/src/browser.ts` ne dépend ni de Node ni d'un serveur. Il expose les mêmes formes que l'API HTTP :
+- `loadDirectory()` → `{ parent, governor, reportTopic, delegates: { ens, address, topic }[] }`, lu sur ENS (Sepolia) ;
+- `loadVerdicts(governor, proposalId)` → `(Verdict & { delegate, ens })[]` ;
+- `loadMandates(governor, proposalId)` → mandat en vigueur au snapshot par délégué (nom ENS, topic, hash).
+
+Le web l'importe directement : il n'y a pas d'URL de vérificateur à configurer. L'API `apps/verifier/src/server.ts` reste disponible pour les tests.
+
+**Agents (Dev B → back).** `apps/agent/src/main.ts` exporte `startDelegates(config): { stop(): Promise<void> }`. La fonction surveille le Governor (polling du mirror, environ 10 s) et lance `runDelegate` pour chaque délégué à chaque `ProposalCreated`. `config` contient : `governor`, `reportTopic`, et `delegates: { name, accountId, privateKey, topic }[]`. Le back lit ces valeurs dans `deployments/testnet.json` et dans ses variables d'environnement. Le fournisseur du modèle est choisi par Dev B (décision n°6), avec sa clé en variable d'environnement Railway.
+
+**Back Railway (Dev A → web).** URL fournie au web par `NEXT_PUBLIC_BACKEND_URL`. CORS limité au domaine Vercel et aux URL de prévisualisation.
+
+| Route | Effet | Réponse |
+|---|---|---|
+| `POST /api/ballots` | Ouvre un scrutin « engager 30 000 sur 100 000 ». **1 scrutin max toutes les 10 min.** | `201 { proposalId, snapshotSeconds, voteEnd, tx }`, ou `429 { retryAfterSeconds }` |
+| `POST /api/delegation` body `{ "to": "reserve" \| "growth" }` | La détentrice déplace ses 60 voix (scène 5 de la démo) | `200 { tx, effectiveFrom: "next-snapshot" }` |
+| `GET /api/status` | Agents en marche, dernier scrutin, solde HBAR du compte de démo | `200 { agents: "running" \| "stopped", lastBallot, hbar }` |
+
+Toutes les clés restent sur Railway. Le navigateur n'en voit aucune.
+
 ## Brouillon utilisable en local (à relire ensemble)
 
 `packages/types/src/index.ts` décrit les objets échangés. Pour le parcours principal, importer `packages/types/fixtures/local.json` comme LocalScenario. Toutes les adresses, références HCS et transactions de ce fichier sont fictives. Les deux délégués utilisent le même rapport, exprimé dans la même unité que l’allocation. L’exemple de reçu porte sur 60 et 40 voix. Le rapprochement se fait par Governor, identifiant de proposition et adresse du délégué.
