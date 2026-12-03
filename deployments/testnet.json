@@ -1,0 +1,29 @@
+{
+  "network": "hedera-testnet",
+  "chainId": 296,
+  "token": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
+  "governor": "0xd94acd0193c970aee44a8c6c35d0e59f1fa30224",
+  "votingDelaySeconds": 5,
+  "votingPeriodSeconds": 1800,
+  "holder": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+  "secondHolder": "0x9dbffbbac8a3456815dfff9833ff39888469e474",
+  "reportTopic": "0.0.11719662",
+  "delegates": [
+    {
+      "name": "reserve",
+      "address": "0xbbc4dcab2b43fe27f6f6b0e4636d4f2f1002b71a",
+      "accountId": "0.0.11719650",
+      "topic": "0.0.11719659",
+      "minimumMonths": 9,
+      "ens": "reserve.mandate-delegates.eth"
+    },
+    {
+      "name": "growth",
+      "address": "0x3767efb4c688734db74451842bc8893b417bc622",
+      "accountId": "0.0.11719651",
+      "topic": "0.0.11719661",
+      "minimumMonths": 6,
+      "ens": "growth.mandate-delegates.eth"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "@agentic-markets/scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bootstrap": "node --env-file=../.env bootstrap.mjs"
+  },
+  "dependencies": {
+    "@hashgraph/sdk": "2.81.0",
+    "ethers": "6.17.0",
+    "viem": "2.58.8"
+  }
+}
