@@ -1,28 +1,29 @@
 // Message HCS d'une justification (docs/interfaces.md, « Messages HCS ») : {"type":"rationale","v":1,...}.
-// Pur et sans dépendance : testé en CI. Le lecteur du vérificateur (et scripts/lib.mjs) décode chaque message
-// du mirror comme un JSON entier et ne recolle pas les fragments : le message doit tenir dans un seul fragment.
+// Pur et sans dépendance : testé en CI. Les lecteurs recollent les messages découpés (#20, #21), mais
+// l'explication reste sous 500 octets : avec les ~420 octets fixes (Governor, proposalId, adresse,
+// mandat), la justification tient dans un seul fragment, moins cher et lisible d'un coup sur HashScan.
 
 import type { VoteRationale } from "../../../packages/types/src/index.ts";
 
-/** Taille d'un fragment de message HCS. Au-delà, le SDK découpe le message en plusieurs fragments. */
-export const HCS_CHUNK_BYTES = 1024;
+/** Taille maximale de l'explication, en octets UTF-8 (convenue avec Dev A, 4 déc.). */
+export const EXPLANATION_MAX_BYTES = 500;
 
 const ELLIPSIS = "…";
-const bytes = (s: string) => new TextEncoder().encode(s).length;
-const encode = (draft: Omit<VoteRationale, "published">) => JSON.stringify({ type: "rationale", v: 1, ...draft });
+const encoder = new TextEncoder();
+const bytes = (s: string) => encoder.encode(s).length;
 
-/** Enveloppe JSON de la justification, explication tronquée si besoin pour tenir dans un fragment. */
-export function rationaleMessage(draft: Omit<VoteRationale, "published">): string {
-  const whole = encode(draft);
-  if (bytes(whole) <= HCS_CHUNK_BYTES) return whole;
-
-  // Recherche du plus long préfixe d'explication qui tient (en caractères, mesuré en octets UTF-8).
-  const chars = Array.from(draft.explanation);
-  let lo = 0, hi = chars.length;
-  while (lo < hi) {
-    const mid = Math.ceil((lo + hi) / 2);
-    const candidate = encode({ ...draft, explanation: chars.slice(0, mid).join("") + ELLIPSIS });
-    if (bytes(candidate) <= HCS_CHUNK_BYTES) lo = mid; else hi = mid - 1;
+/** Plus long préfixe (en caractères entiers) qui, suivi de « … », tient dans la limite. */
+function truncate(explanation: string): string {
+  if (bytes(explanation) <= EXPLANATION_MAX_BYTES) return explanation;
+  let out = "";
+  for (const char of explanation) {
+    if (bytes(out + char + ELLIPSIS) > EXPLANATION_MAX_BYTES) break;
+    out += char;
   }
-  return encode({ ...draft, explanation: chars.slice(0, lo).join("") + ELLIPSIS });
+  return out + ELLIPSIS;
+}
+
+/** Enveloppe JSON de la justification, explication tronquée si besoin. */
+export function rationaleMessage(draft: Omit<VoteRationale, "published">): string {
+  return JSON.stringify({ type: "rationale", v: 1, ...draft, explanation: truncate(draft.explanation) });
 }
