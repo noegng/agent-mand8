@@ -31,3 +31,10 @@ Chaque transaction réelle de la démo : quoi, lien HashScan, date. Le jury vér
 | 2026-12-03 | Scrutin de fumée : Réserve vote contre (60 voix), raison `hcs:0.0.11719659/2 against (minimum-reserve)` | https://hashscan.io/testnet/transaction/0xc919294b9c270b3994394a4c1e0ab28c49f8e2425a29f9c663be53e1d08deed6 |
 | 2026-12-03 | Scrutin de fumée : justification de Croissance, topic 0.0.11719661 n° 2 | https://hashscan.io/testnet/transaction/0.0.11719651@1796336171.684945086 |
 | 2026-12-03 | Scrutin de fumée : Croissance vote pour (40 voix), raison `hcs:0.0.11719661/2 for (minimum-reserve)` | https://hashscan.io/testnet/transaction/0x6c7ab234fe19b285fe20c938d560a7f38a8409f2cf8f368534de02d0d02dc2f2 |
+| 2026-12-03 | Scrutin 2 (exemple divergent injecté) : proposition | https://hashscan.io/testnet/transaction/0xf598dec44e82a7553d99fa3e4bd6cdef9acfee9d4fbc9cc6e6d4af47bb7a790e |
+| 2026-12-03 | Scrutin 2 : Réserve vote **pour** malgré son mandat (justification « INJECTED DIVERGENT EXAMPLE », topic 0.0.11719659 n° 4). Verdict : divergent | https://hashscan.io/testnet/transaction/0x2ae1f8046ccb308bcaf663430bd6b955c2250adf659a4482f3be6c841b5d116b |
+| 2026-12-03 | Scrutin 2 : Croissance vote pour (40 voix). Verdict : fidèle | https://hashscan.io/testnet/transaction/0xfa8c862f7c90c1ba9b889b666f65904a1def411c97f9b614af29ededb6f44baa |
+| 2026-12-03 | Redélégation : la détentrice déplace ses 60 voix de Réserve vers Croissance | https://hashscan.io/testnet/transaction/0x902de9217d8976e160bc238363e7c5bf814e3d972f83d7a3de109c07a8baca10 |
+| 2026-12-03 | Scrutin 3 (après redélégation) : proposition | https://hashscan.io/testnet/transaction/0x0bcf62d91f197c391472edf7bd12e030b4a4845d80235d0dec233b91cdffb29b |
+| 2026-12-03 | Scrutin 3 : Croissance vote pour avec **100 voix**. Verdict : fidèle | https://hashscan.io/testnet/transaction/0xe9511ecf8f0203b6e1afc50b4f346c38dbfc19f9694012e9a8ed476d7455a2db |
+| 2026-12-03 | Scrutin 3 : Réserve vote contre avec **0 voix**. Verdict : fidèle | https://hashscan.io/testnet/transaction/0xd4c1dd22b51683a196e596b84e35883589d48671c44d0bd3f7c97c13725b5348 |
