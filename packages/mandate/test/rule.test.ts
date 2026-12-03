@@ -90,3 +90,15 @@ test("le garde-fou bloque la signature quand le vote du modèle contredit la rè
 test("toSupport suit l'énumération du Governor OpenZeppelin (0 contre, 1 pour, 2 abstention)", () => {
   assert.deepEqual([toSupport("against"), toSupport("for"), toSupport("abstain")], [0, 1, 2]);
 });
+
+test("abstention quand le rapport est daté de la seconde du snapshot ou après", () => {
+  for (const asOf of [proposal.snapshotSeconds, String(snapshot + 60)]) {
+    const result = expectedVote(growth, proposal, { ...report, asOf });
+    assert.equal(result.vote, "abstain", `asOf=${asOf}`);
+    assert.equal(result.clause, "report-after-snapshot");
+  }
+});
+
+test("le rapport daté de la seconde qui précède le snapshot reste valable", () => {
+  assert.equal(expectedVote(growth, proposal, { ...report, asOf: String(snapshot - 1) }).vote, "for");
+});

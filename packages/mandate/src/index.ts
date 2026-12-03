@@ -17,6 +17,7 @@ export type Clause =
   | "unknown-action"
   | "missing-report"
   | "asset-mismatch"
+  | "report-after-snapshot"
   | "stale-report"
   | "invalid-report";
 
@@ -42,7 +43,11 @@ export function expectedVote(
   if (report.asset !== proposal.asset) {
     return abstain("asset-mismatch", `rapport sur ${report.asset}, allocation sur ${proposal.asset}`);
   }
+  // Convention v1 : comme le mandat, le rapport doit précéder strictement la seconde du snapshot.
   const ageSeconds = BigInt(proposal.snapshotSeconds) - BigInt(report.asOf);
+  if (ageSeconds <= 0n) {
+    return abstain("report-after-snapshot", `rapport daté de ${report.asOf}, snapshot à ${proposal.snapshotSeconds}`);
+  }
   if (ageSeconds > BigInt(REPORT_VALIDITY_SECONDS)) {
     return abstain("stale-report", `rapport de ${ageSeconds / 86_400n} j au snapshot, maximum 30 j`);
   }
