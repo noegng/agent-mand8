@@ -9,8 +9,12 @@ Changer un contrat = commit dédié, annoncé dans la PR, fixtures et tests mis 
 - Horodatages HCS : `consensus_timestamp` du mirror node, tel quel (chaîne).
 - Hash des documents (mandat, rapport) : SHA-256 du JSON canonique (RFC 8785, JCS), en hexadécimal minuscule avec `0x`. Décidé le 3 déc.
 - Mandat en vigueur : le dernier mandat du délégué publié strictement avant le début de la seconde du snapshot. Un mandat publié pendant cette seconde compte pour le scrutin suivant. Décidé le 3 déc.
-- Rapport de trésorerie : valide 30 jours avant le snapshot. Il est authentifié par sa publication sur un topic HCS dont seule la source détient la submit key. Le délégué le référence par topic, numéro de séquence et hash. Un rapport plus ancien entraîne une abstention motivée. Décidé le 3 déc.
+- Rapport de trésorerie : valide 30 jours avant le snapshot. Il est authentifié par sa publication sur un topic HCS dont seule la source détient la submit key. Le délégué le référence par topic, numéro de séquence et hash. Un rapport plus ancien entraîne une abstention motivée. Un rapport publié à la seconde du snapshot ou après est exclu, selon la même règle que le mandat, et entraîne aussi une abstention motivée. Décidé le 3 déc.
 - Identité des délégués : nom ENS qui résout vers l'adresse EVM du délégué et pointe vers le topic HCS de ses mandats. Format exact (ENSIP-26, Sepolia) à vérifier au spike ENS.
+
+- Raison on-chain de `castVoteWithReason` : `hcs:<topicId>/<sequence> <vote> (<clause>)`. Le vérificateur retrouve la justification par ce préfixe et vérifie que le topic est celui du délégué. Décidé le 3 déc. (#6).
+- `Verdict.clause` : identifiant stable (`minimum-reserve`, `stale-report`, `report-after-snapshot`…, cf. `packages/mandate`). L'interface fait le libellé.
+- `Verdict.missing` : liste parmi `vote`, `mandate`, `report`, `rationale`.
 
 ## Objets à définir
 | Objet | Produit par | Lu par | Contenu clé (à préciser) |
@@ -24,7 +28,11 @@ Changer un contrat = commit dédié, annoncé dans la PR, fixtures et tests mis 
 ## API vérificateur → web
 Proposition à relire avec Dev B. Le web connaît le Governor, le proposalId et le délégué affiché.
 
-`GET /api/governors/{governor}/proposals/{proposalId}/delegates/{delegate}/verdict` renvoie un objet `Verdict`. Les deux adresses sont au format EVM et le proposalId est un entier décimal sans signe. Le serveur fixe le réseau au démarrage (Hedera testnet pour la démo).
+`GET /api/governors/{governor}/proposals/{proposalId}/delegates/{delegate}/verdict` renvoie un objet `Verdict`.
+
+`GET /api/governors/{governor}/proposals/{proposalId}/verdicts` renvoie `Verdict[]`, un par délégué ayant des voix au snapshot. C'est l'écran « Votes et vérification » (#5).
+
+`GET /api/governors/{governor}/proposals/{proposalId}/mandates` renvoie, pour chaque délégué, le mandat en vigueur au snapshot : adresse, nom ENS (null tant qu'ENS n'est pas branché), version, seuil, `HcsRef` et hash. C'est l'écran « Mandats ». Le web ne lit jamais le mirror node directement (#5). Les deux adresses sont au format EVM et le proposalId est un entier décimal sans signe. Le serveur fixe le réseau au démarrage (Hedera testnet pour la démo).
 
 | Réponse | Comportement côté web |
 |---|---|
