@@ -1,0 +1,8 @@
+{
+  "name": "agentic-markets",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node spikes/mandate.mjs"
+  }
+}
