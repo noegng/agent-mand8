@@ -58,7 +58,7 @@ function nanos(consensusTimestamp: string): bigint {
 }
 
 /** Convention v1 : le dernier mandat publié strictement avant le début de la seconde du snapshot. */
-function mandateAtSnapshot(mandates: Mandate[], snapshotSeconds: string): Mandate | null {
+export function mandateAtSnapshot(mandates: Mandate[], snapshotSeconds: string): Mandate | null {
   const cutoff = BigInt(snapshotSeconds) * 1_000_000_000n;
   let best: Mandate | null = null;
   for (const m of mandates) {

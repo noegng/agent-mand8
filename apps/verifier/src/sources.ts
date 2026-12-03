@@ -1,0 +1,158 @@
+// Adaptateurs du vérificateur : rassemblent les pièces d'un vote sur Hedera testnet (mirror node, Governor)
+// et l'identité des délégués sur ENS (Sepolia). Aucune adresse de délégué ni topic en dur : ENS fait foi.
+// Pas de TDD ici (team-rules §5) : test de fumée sur le scrutin réel (scripts/smoke-vote.mjs).
+
+import { createPublicClient, http, parseAbi, decodeEventLog, decodeFunctionData, defineChain, pad, toEventSelector } from "viem";
+import { sepolia } from "viem/chains";
+import { normalize } from "viem/ens";
+import type { Mandate, Proposal, TreasuryReport, VoteRationale, Vote, HcsRef } from "../../../packages/types/src/index.ts";
+import { parseReason, type Evidence } from "./verify.ts";
+
+const MIRROR = process.env.AM_MIRROR ?? "https://testnet.mirrornode.hedera.com/api/v1";
+const HEDERA_TESTNET_COIN = BigInt((0x80000000 | 296) >>> 0); // ENSIP-11
+
+const hedera = createPublicClient({
+  chain: defineChain({ id: 296, name: "Hedera testnet", nativeCurrency: { name: "HBAR", symbol: "HBAR", decimals: 18 },
+    rpcUrls: { default: { http: [process.env.AM_HEDERA_RPC ?? "https://testnet.hashio.io/api"] } } }),
+  transport: http(),
+});
+const ens = createPublicClient({ chain: sepolia, transport: http(process.env.SEPOLIA_RPC ?? "https://ethereum-sepolia-rpc.publicnode.com") });
+
+const governorAbi = parseAbi([
+  "function proposalSnapshot(uint256) view returns (uint256)",
+  "event ProposalCreated(uint256 proposalId, address proposer, address[] targets, uint256[] values, string[] signatures, bytes[] calldatas, uint256 voteStart, uint256 voteEnd, string description)",
+  "event VoteCast(address indexed voter, uint256 proposalId, uint8 support, uint256 weight, string reason)",
+]);
+const tokenAbi = parseAbi(["function transfer(address to, uint256 amount) returns (bool)"]);
+const SUPPORT: Vote[] = ["against", "for", "abstain"];
+
+/** Erreur d'une source externe : le serveur répond 503 et le web propose de réessayer. */
+export class SourceUnavailable extends Error {}
+
+async function mirror(path: string): Promise<any | null> {
+  let res: Response;
+  try { res = await fetch(MIRROR + path, { signal: AbortSignal.timeout(8000) }); }
+  catch (e) { throw new SourceUnavailable(`mirror injoignable : ${(e as Error).message}`); }
+  if (res.status === 404) return null;
+  if (!res.ok) throw new SourceUnavailable(`mirror HTTP ${res.status} sur ${path}`);
+  return res.json();
+}
+
+// ---------- ENS : délégués d'un Governor ----------
+
+export type Delegate = { ens: string; address: `0x${string}`; topic: string };
+
+/**
+ * Délégués annoncés sous un nom parent ENS. Le parent publie le Governor (`hedera-governor`) et le topic du
+ * rapport (`hedera-report-topic`) ; chaque sous-nom résout vers l'adresse Hedera du délégué et son topic.
+ */
+export async function delegatesFromEns(parent: string, labels: string[]) {
+  const name = normalize(parent);
+  const [governor, reportTopic] = await Promise.all([
+    ens.getEnsText({ name, key: "hedera-governor" }), ens.getEnsText({ name, key: "hedera-report-topic" })]);
+  const delegates: Delegate[] = [];
+  for (const label of labels) {
+    const sub = normalize(`${label}.${parent}`);
+    const [address, topic] = await Promise.all([
+      ens.getEnsAddress({ name: sub, coinType: HEDERA_TESTNET_COIN }), ens.getEnsText({ name: sub, key: "hedera-mandate-topic" })]);
+    if (address && topic) delegates.push({ ens: sub, address: address.toLowerCase() as `0x${string}`, topic });
+  }
+  return { governor: governor?.toLowerCase() ?? null, reportTopic: reportTopic ?? null, delegates };
+}
+
+// ---------- HCS ----------
+
+type Published<T> = T & { published: HcsRef };
+
+function decodeMessage(m: any): any | null {
+  try {
+    const body = JSON.parse(Buffer.from(m.message, "base64").toString("utf8"));
+    if (body?.v !== 1 || typeof body.type !== "string") return null;
+    return { ...body, published: { topicId: m.topic_id, sequence: String(m.sequence_number), consensusTimestamp: m.consensus_timestamp } };
+  } catch { return null; }
+}
+
+async function topicMessages(topicId: string): Promise<any[]> {
+  const out: any[] = [];
+  let path: string | null = `/topics/${topicId}/messages?order=asc&limit=100`;
+  while (path) {
+    const page = await mirror(path);
+    if (!page) return out;
+    for (const m of page.messages) { const d = decodeMessage(m); if (d) out.push(d); }
+    path = page.links?.next ? page.links.next.replace(/^\/api\/v1/, "") : null;
+  }
+  return out;
+}
+
+const seconds = (ts: string) => ts.split(".")[0]!;
+function strip<T extends object>(msg: any): T { const { type, v, ...rest } = msg; return rest as T; }
+
+// ---------- Governor ----------
+
+export async function readProposal(governor: `0x${string}`, proposalId: string): Promise<Proposal | null> {
+  const topic0 = toEventSelector(governorAbi[1]);
+  let path: string | null = `/contracts/${governor}/results/logs?order=desc&limit=100`;
+  while (path) {
+    const page = await mirror(path);
+    if (!page) return null;
+    for (const log of page.logs) {
+      if (log.topics[0] !== topic0) continue;
+      const { args } = decodeEventLog({ abi: governorAbi, eventName: "ProposalCreated", data: log.data, topics: log.topics });
+      if (args.proposalId.toString() !== proposalId) continue;
+      const call = args.calldatas[0] ? decodeFunctionData({ abi: tokenAbi, data: args.calldatas[0] }) : null;
+      return {
+        governor: governor.toLowerCase(), proposalId, snapshotSeconds: args.voteStart.toString(),
+        // Le MVP ne reconnaît qu'une action : transfer(bénéficiaire, montant) sur le jeton de trésorerie.
+        asset: call?.functionName === "transfer" && args.targets.length === 1 ? args.targets[0]!.toLowerCase() : "unknown",
+        allocation: call?.functionName === "transfer" ? (call.args[1] as bigint).toString() : "0",
+      };
+    }
+    path = page.links?.next ? page.links.next.replace(/^\/api\/v1/, "") : null;
+  }
+  return null;
+}
+
+async function readVote(governor: `0x${string}`, proposalId: string, voter: `0x${string}`) {
+  const topic0 = toEventSelector(governorAbi[2]);
+  const topic1 = pad(voter);
+  // Le mirror n'accepte un filtre topic0/topic1 qu'avec une plage de timestamps : on lit tous les logs du
+  // Governor de démo (peu nombreux) et on filtre ici.
+  for (let path: string | null = `/contracts/${governor}/results/logs?order=desc&limit=100`; path;) {
+    const page = await mirror(path);
+    for (const log of page?.logs ?? []) {
+    if (log.topics[0] !== topic0 || log.topics[1] !== topic1) continue;
+    const { args } = decodeEventLog({ abi: governorAbi, eventName: "VoteCast", data: log.data, topics: log.topics });
+    if (args.proposalId.toString() !== proposalId) continue;
+    return {
+      recorded: { governor: governor.toLowerCase(), proposalId, delegate: voter, vote: SUPPORT[args.support]!,
+        weight: args.weight.toString(), transactionHash: log.transaction_hash },
+      reason: args.reason,
+    };
+    }
+    path = page?.links?.next ? page.links.next.replace(/^\/api\/v1/, "") : null;
+  }
+  return null;
+}
+
+// ---------- Pièces d'un vote ----------
+
+/** Rassemble tout ce que `verify` attend pour un délégué, sans rien conclure. */
+export async function gatherEvidence(proposal: Proposal, delegate: Delegate, reportTopic: string | null): Promise<Evidence> {
+  const [own, vote] = await Promise.all([topicMessages(delegate.topic), readVote(proposal.governor as `0x${string}`, proposal.proposalId, delegate.address)]);
+  const mandates = own.filter(m => m.type === "mandate" && m.delegate?.toLowerCase() === delegate.address).map(m => strip<Published<Mandate>>(m));
+
+  // La justification est celle que cite la raison du vote, sur le topic du délégué : un autre topic ne compte pas.
+  const ref = vote ? parseReason(vote.reason) : null;
+  const cited = ref && ref.topicId === delegate.topic
+    ? own.find(m => m.type === "rationale" && m.published.sequence === ref.sequence && m.proposalId === proposal.proposalId)
+    : null;
+  const rationale = cited ? strip<VoteRationale>(cited) : null;
+
+  // Rapport cité, publié sur le topic de la source ; asOf = seconde de son consensus HCS (docs/interfaces.md).
+  let report: TreasuryReport | null = null;
+  if (rationale && rationale.reportId !== "none" && reportTopic) {
+    const found = (await topicMessages(reportTopic)).filter(m => m.type === "report" && m.id === rationale.reportId).at(-1);
+    if (found) report = { ...strip<TreasuryReport>(found), asOf: seconds(found.published.consensusTimestamp) };
+  }
+  return { proposal, mandates, report, rationale, vote };
+}

@@ -4,6 +4,10 @@
   "type": "module",
   "exports": "./src/verify.ts",
   "scripts": {
-    "test": "node --test \"test/*.test.ts\""
+    "test": "node --test \"test/*.test.ts\"",
+    "start": "node src/server.ts"
+  },
+  "dependencies": {
+    "viem": "2.58.8"
   }
 }
