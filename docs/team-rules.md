@@ -1,7 +1,7 @@
 # Règles d'équipe — à lire par chaque agent avant de coder
 
-ETHGlobal Agentic Markets (en ligne, 3 → 10 déc. 2026). Track visé : **Hedera — Smartest DeFi Agent** (+ ENS en second, à décider).
-Réseau : Hedera testnet uniquement. **Gel des fonctionnalités : à fixer. Deadline : 10 déc. (heure à vérifier).**
+ETHGlobal Agentic Markets (en ligne, 3 → 10 déc. 2026). Track visé : **Hedera — Smartest DeFi Agent** (+ ENS en second, engagé le 3 déc.).
+Réseau : Hedera testnet uniquement. **Gel des fonctionnalités : mer. 9 déc. 21:00 Paris. Deadline : 10 déc. (heure à vérifier).**
 Deux devs aujourd'hui (un 3e recherché : à 3, le prix finaliste passe de 250 à 1 000 USDC par personne), un agent Claude par dev,
 en parallèle. Le but de ces règles : ne jamais se marcher dessus.
 
@@ -10,15 +10,15 @@ Pas de code produit tant que ces points ne sont pas cochés dans `docs/plan.md` 
 parcours de démo avec le moment « wow », contrats (`docs/interfaces.md`) écrits, découpage validé, chaque dev sait
 dessiner le parcours de démo sans écran. **Les spikes (dossier `spikes/`) sont autorisés avant** : ils servent à dérisquer, pas à construire.
 
-## 1. Qui fait quoi (proposition, à valider à l'étape 6)
+## 1. Qui fait quoi (validé par Noé le 3 déc.)
 Idée : **délégués de vote à mandat** (`docs/spec.md`, `docs/demo-flow.md`).
 - **Dev A, « chaîne et vérification »** : token ERC20Votes + Governor sur Hedera EVM (testnet), scripts de déploiement et d'amorçage
   (comptes, délégations, propositions), lecture des événements (mirror node), topics HCS (mandats, justifications), vérificateur
-  (rejoue VoteCast + mandat au snapshot + rapport → verdict), `docs/PROOF.md` (chaque transaction testnet).
+  (rejoue VoteCast + mandat au snapshot + rapport → verdict), `docs/PROOF.md` (chaque transaction testnet), ENS (noms des délégués qui résolvent vers leur adresse et leur topic de mandats ; bascule vers Dev C s'il arrive).
 - **Dev B, « agents et interface »** : délégués IA (lecture de la proposition, rapprochement avec le mandat, justification du modèle,
   règle chiffrée avant signature, abstention motivée), achat du rapport en x402 (option), interface web (mandats, proposition, votes,
   vérification, changement de délégation).
-- **Dev C (si recrue)** : reprend l'interface web de Dev B, ou ENS (identité des délégués, ENSIP-26) selon son profil.
+- **Dev C (si recrue)** : reprend l'interface web de Dev B, ou ENS (identité des délégués, ENSIP-26) à la place de Dev A, selon son profil.
 - Pitch, vidéo, README : tous, à partir du gel.
 
 ## 2. Propriété des fichiers
@@ -28,7 +28,7 @@ Un agent **ne modifie que les fichiers de son dev**. S'il a besoin d'un changeme
 | Dev A | Dev B | Dev C (si recrue) | Partagés (commit dédié, annoncé dans la PR) |
 |---|---|---|---|
 | `contracts/**` | `apps/agent/**` | `apps/web/**` (sinon Dev B) | `docs/interfaces.md`, `packages/types/**` (types + fixtures JSON) |
-| `apps/verifier/**` | `packages/mandate/**` (règle pure) | `apps/ens/**` (option) | `docs/spec.md`, `docs/demo-flow.md` |
+| `apps/verifier/**`, `apps/ens/**` | `packages/mandate/**` (règle pure) | `apps/ens/**` (s'il reprend ENS) | `docs/spec.md`, `docs/demo-flow.md` |
 | `scripts/**`, `docs/PROOF.md` | | | |
 | `spikes/a-*` | `spikes/b-*` | `spikes/c-*` | |
 
@@ -69,7 +69,7 @@ le vérificateur relie chaque vote au mandat et au rapport ; un vote divergent e
 changement de délégation.
 
 ## 7. Ordre de coupe et gel
-- Gel : à fixer (proposition : mer. 9 déc. 21:00 Paris). Après le gel : correctifs, README, vidéo, `AI_USAGE.md`.
-- Ordre de coupe (premier coupé en premier) : débat public entre délégués → exécution de l'allocation → identité ERC-8004 / ENS
-  → achat du rapport en x402. **Jamais coupés :** les deux votes testnet avec reçus, le journal HCS, le vérificateur, le vote divergent détecté.
+- Gel : mer. 9 déc. 21:00 Paris (décidé le 3 déc.). Après le gel : correctifs, README, vidéo, `AI_USAGE.md`.
+- Ordre de coupe (premier coupé en premier) : débat public entre délégués → exécution de l'allocation → identité ERC-8004
+  → achat du rapport en x402 → ENS (engagé, coupé en dernier). **Jamais coupés :** les deux votes testnet avec reçus, le journal HCS, le vérificateur, le vote divergent détecté.
 - Vidéo tournée scène par scène dès que le parcours marche, pas la nuit de la clôture.
