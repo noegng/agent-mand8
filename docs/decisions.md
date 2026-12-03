@@ -16,4 +16,5 @@ Pour chaque question : ce qui est décidé, pourquoi, ce qu'il en est sorti. Voi
 | 8 | ENS | Engagé comme second prix : les noms ENS des délégués font partie du parcours de démo. Porté par Dev A | `demo-flow.md`, `spec.md` |
 | 9 | Gel | ~~Mercredi 9 déc., 21:00~~ **Dimanche 6 déc., 10:00 heure de Paris**. Corrigé le 3 déc. au soir : la cérémonie d'ouverture place la soumission le dim. 6 déc. à 18:00 Paris | `team-rules.md` §7, `brief.md` |
 | 10 | Mode de jugement | Finaliste + prix partenaires. Exige un site déployé et la présence à l'appel du lun. 7 déc., 18:00 Paris | `brief.md` |
+| 12 | Hébergement | **Front sur Vercel** (Dev B) et **back sur Railway** (Dev A) : les agents et la route qui ouvre un scrutin y tournent en continu, avec les clés de test. **Le vérificateur tourne dans le navigateur** : il lit ENS, HCS et le mirror (CORS ouvert, vérifié le 4 déc.). Le site affiche donc les verdicts même si Railway tombe. Choix de Noé et Théo, 4 déc. | `team-rules.md` §1-2, `interfaces.md`, `plan.md` |
 | 11 | ENS | Gardé, coupé en dernier. Spike ENS sur Sepolia le ven. 4 déc. au matin ; s'il échoue avant midi, ENS est coupé | `team-rules.md` §7 |

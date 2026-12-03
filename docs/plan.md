@@ -13,11 +13,40 @@ ETHGlobal Agentic Markets, track Hedera Smartest DeFi Agent. Soumission dim. 6 d
 - [x] Heure de gel fixée : dim. 6 déc. 10:00 Paris (`team-rules.md` §7, corrigée le 3 déc. au soir)
 - [x] Chacun dessine le parcours de démo sans écran (validé par Noé le 3 déc.)
 
+## Tâches du build (4 déc., gel dim. 6 déc. 10:00 Paris)
+Ordre = priorité. Une PR par tâche. Cocher ici en mergeant. Contrats entre les tâches : `docs/interfaces.md`, « Déploiement ».
+
+**Dev A (Noé)**
+- [ ] A1. Vérificateur dans le navigateur : `apps/verifier/src/browser.ts` (`loadDirectory`, `loadVerdicts`, `loadMandates`), sans `Buffer` ni `node:crypto`. **Débloque B3.**
+- [ ] A2. Back Railway `apps/backend` : `POST /api/ballots` (limité), `POST /api/delegation`, `GET /api/status`, démarrage des agents via `startDelegates` (B2).
+- [ ] A3. Preuves de la démo sur testnet : exemple divergent étiqueté (`smoke-vote.mjs --diverge`), puis redélégation et second scrutin (poids 100). Tout dans `docs/PROOF.md`.
+- [ ] A4. Déploiement Railway (variables d'environnement, CORS vers Vercel). Partie « architecture et preuves » du README.
+
+**Dev B (Théo)**
+- [ ] B1. Adaptateurs réels de `apps/agent` :
+  - `Chain` : ethers sur Hashio, Governor de `deployments/testnet.json` ;
+  - `Journal` : HCS, enveloppe de #13, sur le topic du délégué ;
+  - `Model` : Agent Kit / LangChain ;
+  - lecture du rapport sur `reportTopic`, avec `asOf` = seconde du consensus.
+
+  Modèle de référence pour les formats : `scripts/smoke-vote.mjs`.
+- [ ] B2. `apps/agent/src/main.ts` : `startDelegates(config)` (contrat dans `interfaces.md`), relançable sans double vote (`hasVoted`). **Débloque A2.**
+- [ ] B3. Web sur Vercel. Les écrans de `demo-flow.md` lisent `loadVerdicts` et `loadMandates` (A1). Boutons « ouvrir un scrutin » et « changer de délégué » vers le back. L'écran distingue rejeu, transaction en attente et vote confirmé.
+- [ ] B4. Option, coupée en premier : achat du rapport en x402.
+
+**Jalons**
+- Ven. 4 déc. soir : A1, B1, et une URL de prévisualisation Vercel.
+- Sam. 5 déc. midi : A2 et B2 déployés sur Railway. Un scrutin ouvert depuis le site est voté par les deux agents.
+- Sam. 5 déc. soir : parcours complet de la démo sur les URL publiques, et A3 fait.
+- Dim. 6 déc. 10:00 : gel. Ensuite README, vidéo de 4 min, `AI_USAGE.md`, formulaire.
+
+**Ordre de coupe**, premier coupé en premier : x402 (B4), le bouton « ouvrir un scrutin » (on garde des scrutins ouverts par script), le back Railway (agents lancés en local pendant la vidéo). **Jamais coupés** : le site public avec verdicts lus dans le navigateur, les votes testnet, HCS et ENS.
+
 ## Équipe
 | Qui | Focus |
 |---|---|
-| Dev A (Noé) | chaîne et vérification : Governor, HCS, vérificateur, PROOF, ENS |
-| Dev B (à attribuer) | agents et interface : délégués IA, x402, web |
+| Dev A (Noé) | chaîne et vérification : Governor, HCS, vérificateur (navigateur), back Railway, PROOF, ENS |
+| Dev B (Théo) | agents et interface : délégués IA, x402, web (Vercel) |
 | Dev C (recherché) | web ou ENS selon profil |
 
 ## Fiches de passage de relais
