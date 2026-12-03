@@ -1,0 +1,14 @@
+{
+  "name": "@agentic-markets/backend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.ts"
+  },
+  "dependencies": {
+    "ethers": "6.17.0"
+  }
+}
