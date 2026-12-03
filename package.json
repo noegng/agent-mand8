@@ -2,7 +2,10 @@
   "name": "agentic-markets",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
-    "test": "node spikes/mandate.mjs"
+    "test": "node spikes/mandate.mjs && node --test \"packages/*/test/*.test.ts\""
   }
 }
