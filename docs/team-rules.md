@@ -1,7 +1,7 @@
 # Règles d'équipe — à lire par chaque agent avant de coder
 
 ETHGlobal Agentic Markets (en ligne, 3 → 10 déc. 2026). Track visé : **Hedera — Smartest DeFi Agent** (+ ENS en second, engagé le 3 déc.).
-Réseau : Hedera testnet uniquement. **Gel des fonctionnalités : mer. 9 déc. 21:00 Paris. Deadline : 10 déc. (heure à vérifier).**
+Réseau : Hedera testnet uniquement. **Gel des fonctionnalités : dim. 6 déc. 10:00 Paris. Soumission : dim. 6 déc. 18:00 Paris (12:00 ET). Appel finaliste : lun. 7 déc. 18:00 Paris.**
 Deux devs aujourd'hui (un 3e recherché : à 3, le prix finaliste passe de 250 à 1 000 USDC par personne), un agent Claude par dev,
 en parallèle. Le but de ces règles : ne jamais se marcher dessus.
 
@@ -62,14 +62,15 @@ Un agent **ne modifie que les fichiers de son dev**. S'il a besoin d'un changeme
 
 ## 6. Périmètre de la démo
 Exigences du track Hedera : un agent IA qui décide et exécute au moins une action on-chain sur Hedera ; README (setup, archi,
-**comment il décide**) ; vidéo ≤ 5 min. Points bonus visés : journal de décisions sur HCS, garde-fous / approbation humaine,
+**comment il décide**) ; vidéo ≤ 4 min (règle ETHGlobal). Points bonus visés : journal de décisions sur HCS, garde-fous / approbation humaine,
 plusieurs agents, données payées en x402.
 Doit marcher (`docs/demo-flow.md`) : deux délégués votent en sens opposé sur la même proposition, chacun avec son reçu testnet ;
 le vérificateur relie chaque vote au mandat et au rapport ; un vote divergent est détecté ; un second scrutin montre l'effet du
 changement de délégation.
 
 ## 7. Ordre de coupe et gel
-- Gel : mer. 9 déc. 21:00 Paris (décidé le 3 déc.). Après le gel : correctifs, README, vidéo, `AI_USAGE.md`.
+- Gel : dim. 6 déc. 10:00 Paris (corrigé le 3 déc.). Après le gel : correctifs, README, vidéo (4 min max), `AI_USAGE.md`, formulaire. Le site public est déployé avant le gel.
+- ENS : spike Sepolia le ven. 4 déc. au matin ; s'il échoue avant midi, ENS est coupé.
 - Ordre de coupe (premier coupé en premier) : débat public entre délégués → exécution de l'allocation → identité ERC-8004
   → achat du rapport en x402 → ENS (engagé, coupé en dernier). **Jamais coupés :** les deux votes testnet avec reçus, le journal HCS, le vérificateur, le vote divergent détecté.
 - Vidéo tournée scène par scène dès que le parcours marche, pas la nuit de la clôture.

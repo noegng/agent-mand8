@@ -14,4 +14,6 @@ Pour chaque question : ce qui est décidé, pourquoi, ce qu'il en est sorti. Voi
 | 6 | Modèle des délégués | Celui que gère Agent Kit (LangChain). Le fournisseur est choisi par Dev B. Le modèle explique le compromis, la règle chiffrée de `packages/mandate` décide avant la signature | |
 | 7 | Conventions de preuve | SHA-256 JCS. Mandat publié strictement avant la seconde du snapshot. Rapport valide 30 jours, authentifié par la submit key de son topic HCS | `interfaces.md` |
 | 8 | ENS | Engagé comme second prix : les noms ENS des délégués font partie du parcours de démo. Porté par Dev A | `demo-flow.md`, `spec.md` |
-| 9 | Gel | Mercredi 9 déc., 21:00 heure de Paris | `team-rules.md` §7 |
+| 9 | Gel | ~~Mercredi 9 déc., 21:00~~ **Dimanche 6 déc., 10:00 heure de Paris**. Corrigé le 3 déc. au soir : la cérémonie d'ouverture place la soumission le dim. 6 déc. à 18:00 Paris | `team-rules.md` §7, `brief.md` |
+| 10 | Mode de jugement | Finaliste + prix partenaires. Exige un site déployé et la présence à l'appel du lun. 7 déc., 18:00 Paris | `brief.md` |
+| 11 | ENS | Gardé, coupé en dernier. Spike ENS sur Sepolia le ven. 4 déc. au matin ; s'il échoue avant midi, ENS est coupé | `team-rules.md` §7 |
