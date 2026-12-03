@@ -9,3 +9,4 @@ dist/
 accounts/
 state/
 .DS_Store
+.vercel

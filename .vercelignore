@@ -1,0 +1,17 @@
+# Fichiers jamais envoyés à Vercel par `vercel deploy` (la CLI envoie le dossier local).
+# Secrets : clés des comptes de démo et variables locales.
+state/
+.env
+.env.*
+!.env.example
+*.key
+*.mnemonic
+accounts/
+
+# Inutiles au build du front (apps/web lit packages/types et apps/verifier).
+**/node_modules/
+**/.next/
+spikes/
+contracts/
+scripts/
+.github/
