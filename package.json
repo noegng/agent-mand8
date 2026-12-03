@@ -6,6 +6,6 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node spikes/mandate.mjs && node --test \"packages/*/test/*.test.ts\""
+    "test": "node spikes/mandate.mjs && node --test \"packages/*/test/*.test.ts\" \"apps/agent/test/*.test.ts\""
   }
 }
