@@ -3,7 +3,7 @@ import * as StatusBadge from '@/components/ui/status-badge';
 import * as Divider from '@/components/ui/divider';
 import * as Table from '@/components/ui/table';
 import { DelegationPicker } from '@/components/delegation-picker';
-import { delegateName, fromSeconds, local, remainingMonths, verdictRows, type Verdict, type Vote } from '@/lib/scenario';
+import { clauseLabel, delegateName, fromSeconds, local, missingLabel, remainingMonths, verdictRows, type Verdict, type Vote } from '@/lib/scenario';
 import { RiCheckboxCircleFill, RiErrorWarningFill, RiTimeFill } from '@remixicon/react';
 
 const voteLabel: Record<Vote, string> = { for: 'Pour', against: 'Contre', abstain: 'Abstention' };
@@ -104,7 +104,7 @@ export default function Home() {
               if (verdict.status === 'pending') {
                 return (
                   <Table.Row key={i}>
-                    <Table.Cell colSpan={4}>Pièces manquantes : {verdict.missing.join(', ')}</Table.Cell>
+                    <Table.Cell colSpan={4}>Pièces manquantes : {verdict.missing.map((m) => missingLabel[m]).join(', ')}</Table.Cell>
                     <Table.Cell>{badge}</Table.Cell>
                   </Table.Row>
                 );
@@ -122,7 +122,7 @@ export default function Home() {
                   <Table.Cell>{voteLabel[verdict.recorded.vote]}</Table.Cell>
                   <Table.Cell>{fmt(verdict.recorded.weight)}</Table.Cell>
                   <Table.Cell>
-                    {voteLabel[verdict.expected]} <span className='text-text-soft-400'>({verdict.clause})</span>
+                    {voteLabel[verdict.expected]} <span className='text-text-soft-400'>({clauseLabel[verdict.clause]})</span>
                   </Table.Cell>
                   <Table.Cell>{badge}</Table.Cell>
                 </Table.Row>

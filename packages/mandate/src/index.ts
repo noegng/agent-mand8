@@ -5,20 +5,13 @@
 //
 // Formats : packages/types (contrats v1, docs/interfaces.md, figés le 3 déc.).
 
-import type { Mandate, Proposal, TreasuryReport, Vote } from "../../types/src/index.ts";
+import type { Clause, Mandate, Proposal, TreasuryReport, Vote } from "../../types/src/index.ts";
 
-export type { Vote };
+export type { Clause, Vote };
 
 /** Convention v1 : un rapport est valable 30 jours avant le snapshot (docs/interfaces.md). */
 export const REPORT_VALIDITY_SECONDS = 30 * 86_400;
 
-export type Clause =
-  | "minimum-reserve"
-  | "unknown-action"
-  | "missing-report"
-  | "asset-mismatch"
-  | "stale-report"
-  | "invalid-report";
 
 export type Decision = { vote: Vote; clause: Clause; reason: string };
 
@@ -42,7 +35,11 @@ export function expectedVote(
   if (report.asset !== proposal.asset) {
     return abstain("asset-mismatch", `rapport sur ${report.asset}, allocation sur ${proposal.asset}`);
   }
+  // Convention v1 : comme le mandat, le rapport doit précéder strictement la seconde du snapshot.
   const ageSeconds = BigInt(proposal.snapshotSeconds) - BigInt(report.asOf);
+  if (ageSeconds <= 0n) {
+    return abstain("report-after-snapshot", `rapport daté de ${report.asOf}, snapshot à ${proposal.snapshotSeconds}`);
+  }
   if (ageSeconds > BigInt(REPORT_VALIDITY_SECONDS)) {
     return abstain("stale-report", `rapport de ${ageSeconds / 86_400n} j au snapshot, maximum 30 j`);
   }

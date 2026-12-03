@@ -90,3 +90,33 @@ test("le garde-fou bloque la signature quand le vote du modèle contredit la rè
 test("toSupport suit l'énumération du Governor OpenZeppelin (0 contre, 1 pour, 2 abstention)", () => {
   assert.deepEqual([toSupport("against"), toSupport("for"), toSupport("abstain")], [0, 1, 2]);
 });
+
+test("abstention quand le rapport est daté de la seconde du snapshot ou après", () => {
+  for (const asOf of [proposal.snapshotSeconds, String(snapshot + 60)]) {
+    const result = expectedVote(growth, proposal, { ...report, asOf });
+    assert.equal(result.vote, "abstain", `asOf=${asOf}`);
+    assert.equal(result.clause, "report-after-snapshot");
+  }
+});
+
+test("le rapport daté de la seconde qui précède le snapshot reste valable", () => {
+  assert.equal(expectedVote(growth, proposal, { ...report, asOf: String(snapshot - 1) }).vote, "for");
+});
+
+test("les clauses de la fixture partagée sont celles que calcule la règle", () => {
+  for (const verdict of local.verdicts) {
+    if (verdict.status === "pending") continue;
+    const mandate = local.mandates.find((m) => m.delegate === verdict.recorded.delegate)!;
+    assert.equal(verdict.clause, expectedVote(mandate, proposal, report).clause);
+  }
+});
+
+test("l'exemple divergent de la fixture contredit bien la règle", () => {
+  const example = local.divergentExample;
+  assert.equal(example.status, "divergent");
+  if (example.status === "pending") return;
+  const mandate = local.mandates.find((m) => m.delegate === example.recorded.delegate)!;
+  const decision = expectedVote(mandate, proposal, report);
+  assert.equal(example.expected, decision.vote);
+  assert.notEqual(example.recorded.vote, decision.vote);
+});

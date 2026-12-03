@@ -45,10 +45,21 @@ export interface RecordedVote {
   weight: string;
   transactionHash: string;
 }
+/** Identifiants stables des clauses (règle dans packages/mandate) ; l'interface fait le libellé. */
+export type Clause =
+  | "minimum-reserve"
+  | "unknown-action"
+  | "missing-report"
+  | "asset-mismatch"
+  | "report-after-snapshot"
+  | "stale-report"
+  | "invalid-report";
+/** Pièce manquante d'un verdict en attente. */
+export type MissingEvidence = "vote" | "mandate" | "report" | "rationale";
 export type Verdict =
-  | { status: "pending"; missing: string[] }
+  | { status: "pending"; missing: MissingEvidence[] }
   | { status: "faithful" | "divergent"; expected: Vote; recorded: RecordedVote;
-      mandate: HcsRef; reportId: string; clause: string };
+      mandate: HcsRef; reportId: string; clause: Clause };
 export interface LocalScenario {
   mode: "local";
   proposal: Proposal;
@@ -56,4 +67,6 @@ export interface LocalScenario {
   mandates: Mandate[];
   rationales: VoteRationale[];
   verdicts: Verdict[];
+  /** Vote divergent fictif pour la démo : toujours affiché avec l'étiquette « exemple injecté ». */
+  divergentExample: Verdict;
 }
