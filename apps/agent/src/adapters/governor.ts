@@ -68,3 +68,16 @@ export async function readProposal(governor: string, proposalId: string): Promis
 export async function proposalState(governor: string, proposalId: string): Promise<(typeof PROPOSAL_STATE)[number]> {
   return PROPOSAL_STATE[Number(await governorContract(governor).state(proposalId))] ?? "Pending";
 }
+
+/**
+ * Scrutins dont la fenêtre de vote n'est pas finie. Les logs arrivent du plus récent au plus ancien et
+ * la durée de vote est fixe : on s'arrête au premier scrutin clos, sans parcourir tout l'historique.
+ */
+export async function openProposals(governor: string, nowSeconds: number): Promise<CreatedProposal[]> {
+  const open: CreatedProposal[] = [];
+  for await (const p of proposals(governor)) {
+    if (BigInt(p.voteEnd) <= BigInt(nowSeconds)) break;
+    open.push(p);
+  }
+  return open;
+}
