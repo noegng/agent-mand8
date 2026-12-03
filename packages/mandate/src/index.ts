@@ -1,77 +1,64 @@
-// Règle pure du mandat : à partir du mandat publié, de l'action décodée de la proposition
-// et du rapport de trésorerie, calcule le vote attendu. Utilisée par le délégué (avant signature)
-// et par le vérificateur (pour recalculer le verdict). Aucune E/S, aucun état.
+// Règle pure du mandat : à partir du mandat publié, de la proposition décodée et du rapport
+// de trésorerie, calcule le vote attendu. Utilisée par le délégué (avant signature) et par le
+// vérificateur (pour recalculer le verdict). Aucune E/S, aucun état, aucune horloge : tout se
+// juge au snapshot de la proposition, donc agent et vérificateur obtiennent la même décision.
 //
-// Types locaux en attendant packages/types (contrats partagés, docs/interfaces.md) :
-// ils y migreront une fois les contrats figés.
+// Formats : packages/types (contrats v1, docs/interfaces.md, figés le 3 déc.).
 
-export type Vote = "for" | "against" | "abstain";
+import type { Mandate, Proposal, TreasuryReport, Vote } from "../../types/src/index.ts";
 
-export type Mandate = {
-  delegate: string;
-  version: number;
-  /** Mois de dépenses qui doivent rester en trésorerie après l'engagement. */
-  minimumReserveMonths: bigint;
-  /** Au-delà de cet âge (au moment de la décision), le rapport est périmé : abstention. */
-  maxReportAgeDays: number;
-};
+export type { Vote };
 
-/**
- * Action de la proposition, décodée depuis les calldata du Governor.
- * Le MVP ne reconnaît qu'un engagement de jetons de test ; tout le reste est "unknown".
- */
-export type ProposalAction =
-  | { kind: "allocation"; target: string; amount: bigint }
-  | { kind: "unknown"; target: string };
+/** Convention v1 : un rapport est valable 30 jours avant le snapshot (docs/interfaces.md). */
+export const REPORT_VALIDITY_SECONDS = 30 * 86_400;
 
-export type TreasuryReport = {
-  /** Plus petite unité du token. */
-  treasury: bigint;
-  monthlyCosts: bigint;
-  /** Date du rapport, secondes Unix. */
-  asOf: number;
-  source: string;
-};
-
-export type Clause = "minimum-reserve" | "unknown-action" | "missing-report" | "stale-report" | "invalid-report";
+export type Clause =
+  | "minimum-reserve"
+  | "unknown-action"
+  | "missing-report"
+  | "asset-mismatch"
+  | "stale-report"
+  | "invalid-report";
 
 export type Decision = { vote: Vote; clause: Clause; reason: string };
 
-const DAY_SECONDS = 86_400;
-
 /**
- * @param at instant de la décision (secondes Unix) : sert à juger si le rapport est périmé.
- *           Le vérificateur passe l'horodatage du VoteCast pour recalculer la même décision.
+ * @param proposal `null` quand l'action du Governor n'a pas pu être décodée comme une
+ *                 allocation reconnue (cible inconnue) : abstention motivée.
+ * @param report   `null` quand aucun rapport valide n'est disponible.
  */
 export function expectedVote(
   mandate: Mandate,
-  action: ProposalAction,
+  proposal: Proposal | null,
   report: TreasuryReport | null,
-  at: number,
 ): Decision {
   // Ordre des abstentions : du plus structurel au plus factuel, pour une clause stable.
-  if (action.kind !== "allocation") {
-    return abstain("unknown-action", `action non reconnue sur ${action.target}`);
+  if (proposal == null) {
+    return abstain("unknown-action", "action de la proposition non reconnue");
   }
   if (report == null) {
     return abstain("missing-report", "aucun rapport de trésorerie");
   }
-  const ageSeconds = at - report.asOf;
-  if (ageSeconds > mandate.maxReportAgeDays * DAY_SECONDS) {
-    const days = Math.floor(ageSeconds / DAY_SECONDS);
-    return abstain("stale-report", `rapport de ${days} j, maximum ${mandate.maxReportAgeDays} j`);
+  if (report.asset !== proposal.asset) {
+    return abstain("asset-mismatch", `rapport sur ${report.asset}, allocation sur ${proposal.asset}`);
   }
-  if (report.monthlyCosts <= 0n) {
-    return abstain("invalid-report", `dépenses mensuelles non positives (${report.monthlyCosts})`);
+  const ageSeconds = BigInt(proposal.snapshotSeconds) - BigInt(report.asOf);
+  if (ageSeconds > BigInt(REPORT_VALIDITY_SECONDS)) {
+    return abstain("stale-report", `rapport de ${ageSeconds / 86_400n} j au snapshot, maximum 30 j`);
+  }
+  const monthlyCosts = BigInt(report.monthlyCosts);
+  if (monthlyCosts <= 0n) {
+    return abstain("invalid-report", `dépenses mensuelles non positives (${monthlyCosts})`);
   }
 
-  const remaining = report.treasury - action.amount;
-  const required = mandate.minimumReserveMonths * report.monthlyCosts;
+  const remaining = BigInt(report.treasury) - BigInt(proposal.allocation);
+  const months = BigInt(mandate.minimumMonths);
+  const required = months * monthlyCosts;
   const covered = remaining >= required;
   return {
     vote: covered ? "for" : "against",
     clause: "minimum-reserve",
-    reason: `réserve restante ${remaining} ${covered ? ">=" : "<"} seuil ${required} (${mandate.minimumReserveMonths} mois × ${report.monthlyCosts})`,
+    reason: `réserve restante ${remaining} ${covered ? ">=" : "<"} seuil ${required} (${months} mois × ${monthlyCosts})`,
   };
 }
 
