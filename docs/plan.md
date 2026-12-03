@@ -27,4 +27,7 @@ ETHGlobal Agentic Markets, track Hedera Smartest DeFi Agent. Deadline 10 déc. 2
 - Lancement : suivre `spikes/a-governor/README.md`, puis `forge test --root . -vv` depuis ce dossier.
 - HCS : vérifié sur testnet le 3 décembre (`spikes/a-hcs/`). Topic 0.0.11717338. Message relu au mirror 1,65 s après le reçu de consensus. Création du topic : 0,39 HBAR, envoi : 0,003 HBAR. Liens dans `docs/PROOF.md`.
 ### Dev B
+- 3 déc. — Marche : `packages/mandate` (règle pure, TDD, 11 tests : pour/contre au seuil, 4 abstentions motivées, garde-fou avant signature, `toSupport`), branché sur `npm test`. Branche `dev-b/web-alignui` : `apps/web` Next 16 + Tailwind v4 + AlignUI, page de démo sur fixtures locales.
+- Reste : figer les types avec Dev A (`packages/types`, puis migrer ceux de `packages/mandate` et `apps/web/lib/fixtures.ts`) ; délégué IA (`apps/agent`) ; brancher `delegate()` ; x402 (option). Stack web à valider (`decisions.md` #5).
+- Lancer : `npm test` (racine) ; `cd apps/web && npm i && npm run dev`.
 ### Dev C
