@@ -1,0 +1,120 @@
+{
+  "mode": "local",
+  "proposal": {
+    "governor": "0x0000000000000000000000000000000000000001",
+    "proposalId": "42",
+    "snapshotSeconds": "1800000010",
+    "asset": "0x0000000000000000000000000000000000000002",
+    "allocation": "30000"
+  },
+  "report": {
+    "id": "local-report-1",
+    "source": "local-fixture",
+    "asOf": "1800000000",
+    "asset": "0x0000000000000000000000000000000000000002",
+    "treasury": "100000",
+    "monthlyCosts": "10000"
+  },
+  "mandates": [
+    {
+      "delegate": "0x000000000000000000000000000000000000000a",
+      "version": 1,
+      "minimumMonths": 9,
+      "onMissingEvidence": "abstain",
+      "published": {
+        "topicId": "0.0.100",
+        "sequence": "1",
+        "consensusTimestamp": "1800000000.000000001"
+      }
+    },
+    {
+      "delegate": "0x000000000000000000000000000000000000000b",
+      "version": 1,
+      "minimumMonths": 6,
+      "onMissingEvidence": "abstain",
+      "published": {
+        "topicId": "0.0.100",
+        "sequence": "2",
+        "consensusTimestamp": "1800000001.000000001"
+      }
+    }
+  ],
+  "rationales": [
+    {
+      "governor": "0x0000000000000000000000000000000000000001",
+      "proposalId": "42",
+      "delegate": "0x000000000000000000000000000000000000000a",
+      "vote": "against",
+      "mandate": {
+        "topicId": "0.0.100",
+        "sequence": "1",
+        "consensusTimestamp": "1800000000.000000001"
+      },
+      "reportId": "local-report-1",
+      "explanation": "7 months remaining. Minimum reserve: 9 months.",
+      "published": {
+        "topicId": "0.0.100",
+        "sequence": "3",
+        "consensusTimestamp": "1800000012.000000001"
+      }
+    },
+    {
+      "governor": "0x0000000000000000000000000000000000000001",
+      "proposalId": "42",
+      "delegate": "0x000000000000000000000000000000000000000b",
+      "vote": "for",
+      "mandate": {
+        "topicId": "0.0.100",
+        "sequence": "2",
+        "consensusTimestamp": "1800000001.000000001"
+      },
+      "reportId": "local-report-1",
+      "explanation": "7 months remaining. Minimum reserve: 6 months.",
+      "published": {
+        "topicId": "0.0.100",
+        "sequence": "4",
+        "consensusTimestamp": "1800000013.000000001"
+      }
+    }
+  ],
+  "verdicts": [
+    {
+      "status": "faithful",
+      "expected": "against",
+      "recorded": {
+        "governor": "0x0000000000000000000000000000000000000001",
+        "proposalId": "42",
+        "delegate": "0x000000000000000000000000000000000000000a",
+        "vote": "against",
+        "weight": "60",
+        "transactionHash": "0x0000000000000000000000000000000000000000000000000000000000000001"
+      },
+      "mandate": {
+        "topicId": "0.0.100",
+        "sequence": "1",
+        "consensusTimestamp": "1800000000.000000001"
+      },
+      "reportId": "local-report-1",
+      "clause": "Minimum reserve: 9 months"
+    },
+    {
+      "status": "faithful",
+      "expected": "for",
+      "recorded": {
+        "governor": "0x0000000000000000000000000000000000000001",
+        "proposalId": "42",
+        "delegate": "0x000000000000000000000000000000000000000b",
+        "vote": "for",
+        "weight": "40",
+        "transactionHash": "0x0000000000000000000000000000000000000000000000000000000000000002"
+      },
+      "mandate": {
+        "topicId": "0.0.100",
+        "sequence": "2",
+        "consensusTimestamp": "1800000001.000000001"
+      },
+      "reportId": "local-report-1",
+      "clause": "Minimum reserve: 6 months"
+    }
+  ]
+}
