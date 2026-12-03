@@ -16,11 +16,14 @@ ETHGlobal Agentic Markets, track Hedera Smartest DeFi Agent. Deadline 10 déc. 2
 ## Équipe
 | Qui | Focus |
 |---|---|
-| Dev A (à attribuer) | chaîne et vérification : Governor, HCS, vérificateur, PROOF |
+| Dev A (Noé) | chaîne et vérification : Governor, HCS, vérificateur, PROOF |
 | Dev B (à attribuer) | agents et interface : délégués IA, x402, web |
 | Dev C (recherché) | web ou ENS selon profil |
 
 ## Fiches de passage de relais
 ### Dev A
+- Vérifié en EVM locale : deux événements VoteCast sur un même scrutin, poids figés après redélégation, nouveau poids au scrutin suivant.
+- Reste à vérifier sur Hedera testnet : déploiement, lecture de VoteCast au mirror node et délai de publication HCS. La résolution DNS du mirror a échoué le 3 décembre depuis la session de développement.
+- Lancement : suivre `spikes/a-governor/README.md`, puis `forge test --root . -vv` depuis ce dossier.
 ### Dev B
 ### Dev C
