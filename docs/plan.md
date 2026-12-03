@@ -1,6 +1,6 @@
 # Plan et statut
 
-ETHGlobal Agentic Markets, track Hedera Smartest DeFi Agent. Deadline 10 déc. 2026 (heure à vérifier).
+ETHGlobal Agentic Markets, track Hedera Smartest DeFi Agent. Soumission dim. 6 déc. 2026, 18:00 Paris (cérémonie d'ouverture, à confirmer sur le dashboard). Gel : dim. 6 déc., 10:00 Paris.
 
 ## Avant de coder (team-rules §0)
 - [x] Idée choisie : délégués de vote à mandat (3 déc.)
@@ -10,7 +10,7 @@ ETHGlobal Agentic Markets, track Hedera Smartest DeFi Agent. Deadline 10 déc. 2
 - [x] Contrats v1 (`interfaces.md`, `packages/types`) + règle du mandat testée (`spikes/mandate.mjs`, à porter dans `packages/mandate` au build)
 - [x] Mode local (`AM_MODE=local`) : fixtures `packages/types/fixtures/local.json` et Governor Forge local (`spikes/a-governor/`)
 - [x] Découpage Dev A / Dev B (/ Dev C) + propriété des fichiers validés (`team-rules.md` §1-2 ; ENS à Dev A)
-- [x] Heure de gel fixée : mer. 9 déc. 21:00 Paris (`team-rules.md` §7)
+- [x] Heure de gel fixée : dim. 6 déc. 10:00 Paris (`team-rules.md` §7, corrigée le 3 déc. au soir)
 - [x] Chacun dessine le parcours de démo sans écran (validé par Noé le 3 déc.)
 
 ## Équipe

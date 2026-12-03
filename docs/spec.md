@@ -17,4 +17,4 @@ Deux délégués disposant chacun de voix votent en sens opposé sur la même pr
 
 ## Ordre de réalisation proposé
 
-D’abord relier un Governor local à la lecture des mandats et aux votes. Ensuite porter ce circuit sur Hedera testnet et vérifier les reçus, puis connecter HCS et le modèle. Ajouter l’achat de rapport x402 si le circuit de vote est reproductible. Identité ERC-8004, débat public et exécution de l’allocation viennent ensuite. Gel : mercredi 9 déc., 21:00 heure de Paris.
+D’abord relier un Governor local à la lecture des mandats et aux votes. Ensuite porter ce circuit sur Hedera testnet et vérifier les reçus, puis connecter HCS et le modèle. Ajouter l’achat de rapport x402 si le circuit de vote est reproductible. Identité ERC-8004, débat public et exécution de l’allocation viennent ensuite. Gel : dimanche 6 déc., 10:00 heure de Paris. Soumission le même jour à 18:00. La démo doit tourner sur un site public.
