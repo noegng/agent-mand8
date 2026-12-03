@@ -1,0 +1,8 @@
+{
+  "name": "dev-a-hcs-spike",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@hashgraph/sdk": "2.81.0"
+  }
+}
