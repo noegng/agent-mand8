@@ -11,6 +11,17 @@ Chaque transaction réelle de la démo : quoi, lien HashScan, date. Le jury vér
 | 2026-12-03 18:52 | Spike Governor : délégation des 100 voix | https://hashscan.io/testnet/transaction/0xc0c4a84c543a0554b9caea198a52abb826998fc37b3bfea40b295adf2822a39e |
 | 2026-12-03 18:52 | Spike Governor : proposition « Treasury spike » | https://hashscan.io/testnet/transaction/0xc9bdcba3ba5f142542a591daf0c8fce0348283a6fc710d57c9c0f3f2ad9cd5fa |
 | 2026-12-03 18:52 | Spike Governor : castVoteWithReason (contre, poids 100, « Minimum reserve: nine months »), VoteCast relu au mirror et conforme | https://hashscan.io/testnet/transaction/0x5a4c28a58288792a694c0b3019987d1df570547621e69743dd33894747a0cfd7 |
+| 2026-12-04 | Amorçage : compte du délégué Réserve 0.0.11719650 | https://hashscan.io/testnet/transaction/0.0.11717331@1796335551.781432602 |
+| 2026-12-04 | Amorçage : compte du délégué Croissance 0.0.11719651 | https://hashscan.io/testnet/transaction/0.0.11717331@1796335551.601190124 |
+| 2026-12-04 | Amorçage : MandateToken 0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac | https://hashscan.io/testnet/transaction/0xe74a20b92c9897e19a3644dd9b74da9794528babc668a757281e0598fd26f77b |
+| 2026-12-04 | Amorçage : MandateGovernor 0xd94acd0193c970aee44a8c6c35d0e59f1fa30224 (délai 5 s, vote 30 min) | https://hashscan.io/testnet/transaction/0xea6107c7fba00a91e0a3dd0f134f978467da1b5cf70d2ff0c3f0f9af858d9aef |
+| 2026-12-04 | Amorçage : trésorerie de 100 000 jetons au Governor | https://hashscan.io/testnet/transaction/0x4e9c8e86a072fbfdf21f892afca148bfd24082d53825bf168045a1772e311d87 |
+| 2026-12-04 | Amorçage : mandat v1 de Réserve (9 mois), topic 0.0.11719659 n° 1 | https://hashscan.io/testnet/transaction/0.0.11719650@1796335579.656364706 |
+| 2026-12-04 | Amorçage : mandat v1 de Croissance (6 mois), topic 0.0.11719661 n° 1 | https://hashscan.io/testnet/transaction/0.0.11719651@1796335579.598613951 |
+| 2026-12-04 | Amorçage : rapport de trésorerie, topic 0.0.11719662 n° 1 | https://hashscan.io/testnet/transaction/0.0.11717331@1796335583.459440538 |
+| 2026-12-04 | Amorçage : délégation de 60 voix à Réserve | https://hashscan.io/testnet/transaction/0x8785141c806dddbb2e4080b2aa527c7cbbdb98a44975b7df75278c61dc038d8a |
+| 2026-12-04 | Amorçage : délégation de 40 voix à Croissance | https://hashscan.io/testnet/transaction/0x79c94bc62999b963dbcd78c884acd0e549246f1fdb72229652d7070eed0f1bc2 |
+| 2026-12-04 | ENS : `reserve.` et `growth.mandate-delegates.eth` pointent vers les délégués et leurs topics ; `hedera-governor` sur le parent | https://sepolia.etherscan.io/tx/0x82eb5f30584933f423dc4309877d2891bb586a123f62d75a6686b8ba2cd3831e |
 | 2026-12-03 | Spike ENS (Sepolia, ENSv2) : resolver des délégués 0x4aC8f786aC9fBa2FfA6f7e3f5721A00a241C7f20 (VerifiableFactory) | https://sepolia.etherscan.io/tx/0xc2c635e5a5ddfcefc0b65f089a24b16a4add6038d5cb2ecb60979c3853afb187 |
 | 2026-12-03 | Spike ENS : commit de `mandate-delegates.eth` | https://sepolia.etherscan.io/tx/0xac0c3022e130503bccf04b10cbe101c576e0d8f98be433c9d9671f1ba342591a |
 | 2026-12-03 | Spike ENS : register de `mandate-delegates.eth` (1 an, 8 MockUSDC) | https://sepolia.etherscan.io/tx/0x6669737744e9990e6d36b55c4b227569963881c0c06e365b7be54a35dbd14d8f |
