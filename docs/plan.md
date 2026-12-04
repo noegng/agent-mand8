@@ -23,14 +23,14 @@ Ordre = priorité. Une PR par tâche. Cocher ici en mergeant. Contrats entre les
 - [ ] A4. Déploiement Railway (variables d'environnement, CORS vers Vercel). Partie « architecture et preuves » du README.
 
 **Dev B (Théo)**
-- [ ] B1. Adaptateurs réels de `apps/agent` :
+- [x] B1. Adaptateurs réels de `apps/agent` (#23) :
   - `Chain` : ethers sur Hashio, Governor de `deployments/testnet.json` ;
   - `Journal` : HCS, enveloppe de #13, sur le topic du délégué ;
-  - `Model` : Agent Kit / LangChain ;
+  - `Model` : Agent Kit / LangChain (en attendant le fournisseur : `RuleModel`, sans LLM) ;
   - lecture du rapport sur `reportTopic`, avec `asOf` = seconde du consensus.
 
   Modèle de référence pour les formats : `scripts/smoke-vote.mjs`.
-- [ ] B2. `apps/agent/src/main.ts` : `startDelegates(config)` (contrat dans `interfaces.md`), relançable sans double vote (`hasVoted`). **Débloque A2.**
+- [x] B2. `apps/agent/src/main.ts` : `startDelegates(config)` (contrat dans `interfaces.md`), relançable sans double vote (`hasVoted`). **Débloque A2.** (#24)
 - [ ] B3. Web sur Vercel. Les écrans de `demo-flow.md` lisent `loadVerdicts` et `loadMandates` (A1). Boutons « ouvrir un scrutin » et « changer de délégué » vers le back. L'écran distingue rejeu, transaction en attente et vote confirmé.
 - [ ] B4. Option, coupée en premier : achat du rapport en x402.
 
@@ -57,8 +57,9 @@ Ordre = priorité. Une PR par tâche. Cocher ici en mergeant. Contrats entre les
 - HCS : vérifié sur testnet le 3 décembre (`spikes/a-hcs/`). Topic 0.0.11717338. Message relu au mirror 1,65 s après le reçu de consensus. Création du topic : 0,39 HBAR, envoi : 0,003 HBAR. Liens dans `docs/PROOF.md`.
 - ENS : vérifié sur Sepolia (ENSv2) le 3 décembre (`spikes/a-ens/`). Nom parent `mandate-delegates.eth`. Sous-noms `reserve.` et `growth.` portés par notre Permissioned Resolver (ENSIP-10). Chacun résout vers une adresse Hedera testnet (coinType ENSIP-11 0x80000128), un `agent-context` (ENSIP-26) et le topic HCS des mandats. Le RPC public peut renvoyer null juste après l'écriture : relire avec quelques secondes de délai. Liens dans `docs/PROOF.md`.
 ### Dev B
+- 4 déc. — B1 (#23) et B2 (#24) fusionnés. Pour A2 : `npm ci --prefix apps/agent`, puis `startDelegates({ governor, reportTopic, delegates: [{ name, accountId, privateKey, topic }] })`, et `await agents.stop()` à l'arrêt. Passage toutes les 10 s ; reprise des scrutins ouverts au démarrage, sans double vote ni double justification. Testé sur testnet : les deux agents votent seuls 18 s après `propose.mjs --as holder2`, verdicts `faithful` (liens dans #24). Test de fumée d'un délégué : `cd apps/agent && node src/cli.ts <reserve|growth> <proposalId>`. Modèle : `RuleModel` (sans LLM) en attendant le choix du fournisseur.
 - 4 déc. — Front en ligne sur Vercel : https://agentic-markets-ten.vercel.app (projet `agentic-markets`, compte de Théo, déployé par la CLI depuis la racine ; Root Directory `apps/web`, fichiers hors racine inclus pour `packages/types` et `apps/verifier`). `.vercelignore` exclut `state/`, `.env*` et les dossiers inutiles. Redéployer : `npx vercel deploy` (prévisualisation) ou `npx vercel deploy --prod`.
 - 3 déc. — Marche : `packages/mandate` alignée sur les contrats v1 (`packages/types`) : pour/contre au seuil, 5 abstentions motivées (action inconnue, rapport absent, autre actif, rapport > 30 j au snapshot, dépenses invalides), garde-fou avant signature, `toSupport`. 13 tests, dont un recoupement avec les verdicts de `fixtures/local.json`, branchés sur `npm test`. Web : `apps/web` Next 16 + Tailwind v4 + AlignUI sur `fixtures/local.json` (PR séparée).
-- Reste : délégué IA (`apps/agent`, Agent Kit JS) avec reprise `hasVoted` ; fournisseur du modèle (`decisions.md` #6) ; brancher le web sur l'API du vérificateur ; `delegate()` ; x402 (option).
+- Reste : B3 (web branché sur `loadVerdicts` et `loadMandates`, boutons vers le back Railway, dont l'URL est attendue) ; adaptateur LLM une fois le fournisseur choisi (`decisions.md` #6) ; x402 (option).
 - Lancer : `npm test` (racine) ; `cd apps/web && npm i && npm run dev`.
 ### Dev C
