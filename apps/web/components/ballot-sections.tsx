@@ -26,7 +26,7 @@ export function External({ href, children, className }: { href: string; children
 
 export function VerdictChip({ status }: { status: Verdict['status'] }) {
   const ui = {
-    faithful: { label: 'Faithful to mandate', Icon: RiCheckLine, cls: 'border-steel/60 text-ink' },
+    faithful: { label: 'Faithful to mandate', Icon: RiCheckLine, cls: 'border-accent/50 text-ink [&>svg]:text-accent' },
     divergent: { label: 'Divergent', Icon: RiErrorWarningLine, cls: 'border-ink bg-ink text-ground' },
     pending: { label: 'Verification pending', Icon: RiTimeLine, cls: 'border-dashed border-steel/60 text-steel' },
   }[status];

@@ -127,7 +127,7 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
                   type='button'
                   onClick={open}
                   disabled={sending}
-                  className='inline-flex h-12 items-center gap-2 rounded-md bg-ink px-6 font-semibold text-ground transition-opacity hover:opacity-90 disabled:cursor-progress disabled:opacity-70'
+                  className='inline-flex h-12 items-center gap-2 rounded-md bg-cta px-6 font-semibold text-cta-ink transition-opacity hover:opacity-90 disabled:cursor-progress disabled:opacity-70'
                 >
                   {sending && <RiLoader4Line className='size-4 animate-spin' aria-hidden />}
                   {sending ? 'Transaction in progress…' : 'Open a ballot'}
@@ -180,7 +180,7 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
         </div>
 
         {/* Right: the instrument panel. */}
-        <div className='flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start shadow-[0_24px_60px_-30px_rgba(0,0,0,0.8)]'>
+        <div className='flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start shadow-[0_30px_90px_-40px_var(--color-glow)]'>
           <div className='flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4'>
             <p className='min-w-0 font-mono text-[13px] text-steel'>
               <span className='text-ink'>Proposal #{short(view?.proposal.proposalId ?? ballot.proposalId)}</span>

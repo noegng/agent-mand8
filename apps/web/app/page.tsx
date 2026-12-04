@@ -1,3 +1,4 @@
+import { LookSwitcher } from '@/components/look-switcher';
 import { DelegationPicker } from '@/components/delegation-picker';
 import { LiveBallot } from '@/components/live-ballot';
 import { Mark, REPO_URL } from '@/components/site-nav';
@@ -39,7 +40,7 @@ function HowItWorks() {
         <ol className='grid border-t border-hair pt-0 md:grid-cols-3 md:pt-8'>
           {steps.map((step, i) => (
             <li key={step.title} className='flex flex-col gap-3 border-b border-line py-6 md:border-b-0 md:border-l md:px-8 md:py-2 md:first:border-l-0 md:first:pl-0'>
-              <span className='font-mono text-[13px] text-steel' aria-hidden>
+              <span className='font-mono text-[13px] text-accent' aria-hidden>
                 0{i + 1}
               </span>
               <h3 className='text-[19px] font-semibold tracking-[-0.01em] text-ink'>{step.title}</h3>
@@ -99,6 +100,7 @@ export default function Home() {
     <main className='flex min-h-screen flex-col'>
       <LiveBallot delegates={delegates} how={<HowItWorks />} delegation={<Delegation />} />
       <Footer />
+      <LookSwitcher />
     </main>
   );
 }

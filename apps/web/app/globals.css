@@ -1036,17 +1036,109 @@
   transform-origin: center;
 }
 
-/* Site world: dark steel instrument (see .impeccable/surfaces/app-page-tsx.md). */
+/* Site world: dark instrument, a blue that echoes the ring (see .impeccable/surfaces/app-page-tsx.md). */
 @theme {
-  --color-ground: #06080b;
-  --color-ground-2: #0e131a;
-  --color-panel: #0b1016;
-  --color-panel-2: #0e141b;
-  --color-line: #1c2633;
-  --color-hair: #3a4a5e;
-  --color-steel: #8fa3ba;
-  --color-ink: #e8ecf1;
-  --color-live: #7d9cbf;
+  --color-ground: #05080e;
+  --color-ground-2: #0c1524;
+  --color-panel: #0a111b;
+  --color-panel-2: #0d1622;
+  --color-line: #18253a;
+  --color-hair: #33496a;
+  --color-steel: #8fa6c6;
+  --color-ink: #e8eef6;
+  --color-accent: #6fa3e0;
+  --color-live: #6fa3e0;
+  --color-cta: #e8eef6;
+  --color-cta-ink: #05080e;
+  --color-glow: rgba(111,163,224,0.14);
+  --color-for: #6fa3e0;
+  --color-against: #e0a84f;
+}
+
+/* Looks under review (switcher on the page): each overrides the tokens above. Remove the losers once one is chosen. */
+/* 1: Steel, blue-shifted */
+html[data-look='1'] {
+  --color-ground: #05080e;
+  --color-ground-2: #0c1524;
+  --color-panel: #0a111b;
+  --color-panel-2: #0d1622;
+  --color-line: #18253a;
+  --color-hair: #33496a;
+  --color-steel: #8fa6c6;
+  --color-ink: #e8eef6;
+  --color-accent: #6fa3e0;
+  --color-live: #6fa3e0;
+  --color-cta: #e8eef6;
+  --color-cta-ink: #05080e;
+  --color-glow: rgba(111,163,224,0.14);
+}
+
+/* 2: Blue hour */
+html[data-look='2'] {
+  --color-ground: #060b18;
+  --color-ground-2: #0f1e3d;
+  --color-panel: #0a1427;
+  --color-panel-2: #0e1a31;
+  --color-line: #1a2a4a;
+  --color-hair: #2f4a78;
+  --color-steel: #93abd0;
+  --color-ink: #eaf0fa;
+  --color-accent: #7fb0ec;
+  --color-live: #7fb0ec;
+  --color-cta: #6fa3e0;
+  --color-cta-ink: #06101f;
+  --color-glow: rgba(111,163,224,0.22);
+}
+
+/* 3: Ink and signal */
+html[data-look='3'] {
+  --color-ground: #050506;
+  --color-ground-2: #101114;
+  --color-panel: #0b0c0f;
+  --color-panel-2: #101115;
+  --color-line: #1e2026;
+  --color-hair: #3a3d46;
+  --color-steel: #9a9ea8;
+  --color-ink: #ededee;
+  --color-accent: #6fa3e0;
+  --color-live: #6fa3e0;
+  --color-cta: #ededee;
+  --color-cta-ink: #050506;
+  --color-glow: rgba(111,163,224,0.08);
+}
+
+/* 4: Deep ocean */
+html[data-look='4'] {
+  --color-ground: #041014;
+  --color-ground-2: #0a2530;
+  --color-panel: #071820;
+  --color-panel-2: #0a1f29;
+  --color-line: #123341;
+  --color-hair: #24526a;
+  --color-steel: #8db3c4;
+  --color-ink: #e6f3f7;
+  --color-accent: #5fb0d8;
+  --color-live: #5fb0d8;
+  --color-cta: #e6f3f7;
+  --color-cta-ink: #041014;
+  --color-glow: rgba(95,176,216,0.16);
+}
+
+/* 5: Neon edge */
+html[data-look='5'] {
+  --color-ground: #03050a;
+  --color-ground-2: #0b1630;
+  --color-panel: #070c16;
+  --color-panel-2: #0b1220;
+  --color-line: #1d3354;
+  --color-hair: #35537f;
+  --color-steel: #90a7c6;
+  --color-ink: #eef3fb;
+  --color-accent: #8ab8f0;
+  --color-live: #8ab8f0;
+  --color-cta: #6fa3e0;
+  --color-cta-ink: #03050a;
+  --color-glow: rgba(111,163,224,0.32);
 }
 
 html {
@@ -1063,8 +1155,10 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   background:
+    radial-gradient(900px 640px at 74% 22%, var(--color-glow), transparent 70%),
     radial-gradient(1200px 800px at 70% 0%, var(--color-ground-2), transparent 70%),
     var(--color-ground);
+  background-attachment: fixed;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1074,7 +1168,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--color-accent);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -1082,6 +1176,10 @@ body {
 a {
   text-underline-offset: 3px;
   text-decoration-color: var(--color-hair);
+}
+
+a:hover {
+  text-decoration-color: var(--color-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {

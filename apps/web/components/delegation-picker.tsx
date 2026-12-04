@@ -59,7 +59,7 @@ export function DelegationPicker({ delegates }: { delegates: DelegateOption[] })
               <span className='flex items-center justify-between gap-3'>
                 <span className='flex items-center gap-3'>
                   <span aria-hidden className={cn('grid size-5 place-items-center rounded-full border', isSelected ? 'border-ink' : 'border-hair')}>
-                    {isSelected && <span className='size-2.5 rounded-full bg-ink' />}
+                    {isSelected && <span className='size-2.5 rounded-full bg-accent' />}
                   </span>
                   <span className='font-semibold text-ink'>{d.name}</span>
                 </span>
@@ -78,7 +78,7 @@ export function DelegationPicker({ delegates }: { delegates: DelegateOption[] })
             type='button'
             disabled={!changed || sending.status === 'sending'}
             onClick={submit}
-            className='inline-flex h-11 items-center gap-2 rounded-md border border-ink bg-ink px-5 font-semibold text-ground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:border-hair disabled:bg-transparent disabled:text-steel disabled:hover:opacity-100'
+            className='inline-flex h-11 items-center gap-2 rounded-md border border-cta bg-cta px-5 font-semibold text-cta-ink transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:border-hair disabled:bg-transparent disabled:text-steel disabled:hover:opacity-100'
           >
             {sending.status === 'sending' && <RiLoader4Line className='size-4 animate-spin' aria-hidden />}
             {sending.status === 'sending' ? 'Transaction in progress…' : changed ? `Delegate to ${delegates.find((d) => d.key === selected)?.name}` : 'Change delegate'}
