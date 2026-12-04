@@ -1,87 +1,91 @@
 # Agentic Markets
 
-Des délégués IA votent sur des propositions de trésorerie selon un mandat public. Chaque détenteur peut vérifier le vote de son délégué avant de lui renouveler sa confiance.
+AI delegates vote on treasury proposals according to a public mandate. Any token holder can check their delegate's vote before trusting it again.
 
-- **Site** : https://agentic-markets-ten.vercel.app. Les verdicts y sont calculés dans le navigateur du visiteur, à partir des sources publiques.
-- **Back** : https://backend-production-242101ba.up.railway.app/api/status. Les agents y tournent en continu.
-- **Preuves** : [`docs/PROOF.md`](docs/PROOF.md), chaque transaction de la démo avec son lien HashScan ou Etherscan.
+- **Site**: https://agentic-markets-ten.vercel.app. Verdicts are computed in the visitor's browser, from public sources.
+- **Backend**: https://backend-production-242101ba.up.railway.app/api/status. The agents run there continuously.
+- **Proofs**: [`docs/PROOF.md`](docs/PROOF.md) lists every transaction of the demo with its HashScan or Etherscan link.
 
-Hedera testnet et Sepolia uniquement : aucun fonds réel.
+Hedera testnet and Sepolia only: no real funds.
 
 ## Architecture
 
 ```
  Sepolia (ENS)                           Hedera testnet
  mandate-delegates.eth                   ┌──────────────────────────────────────────┐
-  ├ hedera-governor ───────────────────▶ │ MandateGovernor (OZ 5, vote horodaté)     │
+  ├ hedera-governor ───────────────────▶ │ MandateGovernor (OZ 5, timestamp clock)   │
   ├ hedera-report-topic ─────────────┐   │  ▲ castVoteWithReason                     │
-  ├ reserve.  → adresse Hedera       │   │  │ "hcs:<topic>/<seq> <vote> (<clause>)"  │
-  │            + hedera-mandate-topic│   │ HCS : 1 topic par délégué (mandat,        │
-  └ growth.   → idem                 └─▶ │       justifications) + 1 topic rapport   │
+  ├ reserve.  → Hedera address       │   │  │ "hcs:<topic>/<seq> <vote> (<clause>)"  │
+  │            + hedera-mandate-topic│   │ HCS: 1 topic per delegate (mandate,       │
+  └ growth.   → same                 └─▶ │      rationales) + 1 report topic         │
                                          └──────────────▲───────────────┬────────────┘
-                                                        │ signe         │ mirror node
-   Railway : apps/backend ─────────────────────────────┘               │ (lecture seule)
-    ├ startDelegates (apps/agent) : 2 délégués, 1 passage / 10 s       │
+                                                        │ signs         │ mirror node
+   Railway: apps/backend ──────────────────────────────┘               │ (read only)
+    ├ startDelegates (apps/agent): 2 delegates, 1 pass / 10 s          │
     └ POST /api/ballots · POST /api/delegation · GET /api/status       │
                                                                         ▼
-   Vercel : apps/web ── vérificateur dans le navigateur (apps/verifier/src/browser.ts)
-                         ENS → délégués ; HCS + Governor → pièces ; verify() → verdict
+   Vercel: apps/web ── verifier in the browser (apps/verifier/src/browser.ts)
+                        ENS → delegates; HCS + Governor → evidence; verify() → verdict
 ```
 
-| Élément | Où | Rôle |
+| Component | Where | Role |
 |---|---|---|
-| `contracts/` | Hedera testnet | `MandateToken` (ERC20Votes) et `MandateGovernor` : 100 voix, trésorerie de 100 000 jetons |
-| `packages/mandate` | partagé | Règle pure : mandat + proposition + rapport → vote attendu. La même fonction sert à l'agent avant de signer et au vérificateur après coup |
-| `apps/agent` | Railway | Le délégué : lit son mandat et le rapport sur HCS, décide, publie sa justification sur HCS, puis vote en la citant |
-| `apps/backend` | Railway | Fait tourner les agents ; ouvre un scrutin et déplace la délégation pour la démo. Les clés restent ici |
-| `apps/verifier` | navigateur | Recalcule chaque verdict sans faire confiance au back : *fidèle*, *divergent* ou *en attente* (pièce manquante) |
-| `apps/web` | Vercel | Scrutins, mandats, votes et verdicts |
-| ENS (Sepolia, ENSv2) | `mandate-delegates.eth` | Annuaire : le Governor, le topic du rapport, et pour chaque délégué son adresse Hedera (ENSIP-11) et son topic de mandat |
+| `contracts/` | Hedera testnet | `MandateToken` (ERC20Votes) and `MandateGovernor`: 100 votes, a treasury of 100,000 tokens |
+| `packages/mandate` | shared | Pure rule: mandate + proposal + report → expected vote. The same function is used by the agent before signing and by the verifier afterwards |
+| `apps/agent` | Railway | The delegate: reads its mandate and the report on HCS, decides, publishes its rationale on HCS, then votes citing it |
+| `apps/backend` | Railway | Runs the agents; opens a ballot and moves the delegation for the demo. Keys stay here |
+| `apps/verifier` | browser | Recomputes every verdict without trusting the backend: *faithful*, *divergent* or *pending* (missing evidence) |
+| `apps/web` | Vercel | Ballots, mandates, votes and verdicts |
+| ENS (Sepolia, ENSv2) | `mandate-delegates.eth` | Directory: the Governor, the report topic, and for each delegate its Hedera address (ENSIP-11) and mandate topic |
 
-## Comment le délégué décide
+## How the delegate decides
 
-Chaque délégué publie son **mandat** sur son topic HCS, par exemple « garder au moins 9 mois de dépenses en réserve ». Le mandat en vigueur est le dernier publié strictement avant le snapshot du scrutin.
+Each delegate publishes its **mandate** on its HCS topic, for example "keep at least 9 months of spending in reserve". The mandate in force is the last one published strictly before the ballot's snapshot.
 
-Il en va de même pour le **rapport de trésorerie** (topic `0.0.11719662`) : seul compte un rapport antérieur au snapshot et âgé de moins de 30 jours. Celui de la démo annonce 100 000 jetons en trésorerie et 10 000 de dépenses par mois.
+The same goes for the **treasury report** (topic `0.0.11719662`): only a report published before the snapshot and less than 30 days old counts. The demo report states 100,000 tokens in the treasury and 10,000 of spending per month.
 
-Pour une proposition « engager 30 000 », il resterait 70 000 :
+For a proposal to "commit 30,000", 70,000 would remain:
 
-| Délégué | Mandat | Seuil | Vote |
+| Delegate | Mandate | Threshold | Vote |
 |---|---|---|---|
-| `reserve.mandate-delegates.eth` | 9 mois | 90 000 | **contre** (70 000 < 90 000) |
-| `growth.mandate-delegates.eth` | 6 mois | 60 000 | **pour** (70 000 ≥ 60 000) |
+| `reserve.mandate-delegates.eth` | 9 months | 90,000 | **against** (70,000 < 90,000) |
+| `growth.mandate-delegates.eth` | 6 months | 60,000 | **for** (70,000 ≥ 60,000) |
 
-Le délégué s'abstient, en citant la clause, si l'action n'est pas reconnue, s'il n'y a pas de rapport, si le rapport est trop vieux ou daté après le snapshot, ou si le rapport porte sur un autre actif.
+The delegate abstains, citing the clause, if the action is not recognised, if there is no report, if the report is too old or dated after the snapshot, or if the report covers another asset.
 
-**Garde-fou** : la règle est rejouée avant la signature, et le délégué ne vote jamais contre elle. Ce qu'il publie suit toujours le même ordre :
-1. sa justification sur HCS (mandat, rapport, vote, explication) ;
-2. son vote avec `castVoteWithReason`, dont la raison cite cette justification (`hcs:<topic>/<séquence>`).
+**Model**: Claude Haiku 5.5 reads the mandate, the proposal and the report, then decides and writes the rationale. The proposal's free-text description is never sent to the model.
 
-Au redémarrage, le délégué reprend les scrutins ouverts sans voter deux fois (`hasVoted`) ni republier de justification.
+**Guardrail**: the rule is replayed before signing, and the delegate never votes against it. If the model disagrees with the rule, the rule's vote is signed. What the delegate publishes always follows the same order:
+1. its rationale on HCS (mandate, report, vote, explanation);
+2. its vote with `castVoteWithReason`, whose reason cites that rationale (`hcs:<topic>/<sequence>`).
 
-**Vérification** : le vérificateur relit les mêmes pièces depuis les sources publiques (ENS, HCS, mirror node) et rejoue la même règle. Il compare le résultat au vote enregistré sur le Governor. Un vote contraire au mandat est marqué *divergent*. La démo en contient un, injecté exprès (scrutin 2 dans `deployments/ballots.json`).
+**Allowed recipients**: a transfer from the treasury to an address not listed in the ENS record `hedera-beneficiaries` makes both delegates abstain, whatever the amount.
 
-## Démarrer
+On restart, the delegate resumes open ballots without voting twice (`hasVoted`) or republishing a rationale.
+
+**Verification**: the verifier reads the same evidence from public sources (ENS, HCS, mirror node) and replays the same rule. It compares the result with the vote recorded on the Governor. A vote that contradicts the mandate is marked *divergent*. The demo contains one, injected on purpose (ballot 2 in `deployments/ballots.json`).
+
+## Getting started
 
 ```sh
-npm test                                  # 53 tests : règle, vérificateur, agent ; sans compte ni réseau
+npm test                                  # 62 tests: rule, verifier, agent; no account or network needed
 ```
 
-Lire les verdicts réels du testnet, sans clé (Node ≥ 24) :
+Read the real testnet verdicts, without a key (Node ≥ 24):
 
 ```sh
 npm ci --prefix apps/verifier && node apps/verifier/src/server.ts
 curl localhost:8787/api/governors/0xd94acd0193c970aee44a8c6c35d0e59f1fa30224/proposals/<proposalId>/verdicts
 ```
 
-Les `proposalId` de la démo sont dans [`deployments/ballots.json`](deployments/ballots.json), les adresses dans [`deployments/testnet.json`](deployments/testnet.json).
+The demo's `proposalId`s are in [`deployments/ballots.json`](deployments/ballots.json), the addresses in [`deployments/testnet.json`](deployments/testnet.json).
 
-Rejouer la démo sur son propre compte testnet :
-- `scripts/` : amorçage, scrutin, votes de fumée, voir [`scripts/README.md`](scripts/README.md) ;
-- `apps/backend/` : agents et API, voir [`apps/backend/README.md`](apps/backend/README.md).
+Replay the demo on your own testnet account:
+- `scripts/`: bootstrap, ballot, smoke votes, see [`scripts/README.md`](scripts/README.md);
+- `apps/backend/`: agents and API, see [`apps/backend/README.md`](apps/backend/README.md).
 
-## Travailler ensemble
+## Working together
 
-Lire d'abord [`CLAUDE.md`](CLAUDE.md), puis [`docs/team-rules.md`](docs/team-rules.md) : rôles, propriété des fichiers, branches `dev-a/*`, `dev-b/*`, `dev-c/*`, PR vers `main`, `npm test` vert avant de fusionner.
+Read [`CLAUDE.md`](CLAUDE.md) first, then [`docs/team-rules.md`](docs/team-rules.md): roles, file ownership, `dev-a/*`, `dev-b/*`, `dev-c/*` branches, PRs into `main`, green `npm test` before merging.
 
-L'avancement est suivi dans [`docs/plan.md`](docs/plan.md). Hedera testnet uniquement : copier `.env.example` en `.env`, jamais commité.
+Progress is tracked in [`docs/plan.md`](docs/plan.md). Hedera testnet only: copy `.env.example` to `.env`, never committed.

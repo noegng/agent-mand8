@@ -1,18 +1,18 @@
-# Spike Dev A — poids au snapshot et reçu de vote
+# Dev A spike — weight at snapshot and vote receipt
 
-Avec Foundry, Solidity 0.8.24 et OpenZeppelin Contracts 5.0.2, depuis ce dossier :
+With Foundry, Solidity 0.8.24 and OpenZeppelin Contracts 5.0.2, from this folder:
 
 ```sh
 git clone --depth 1 --branch v5.0.2 https://github.com/OpenZeppelin/openzeppelin-contracts lib/openzeppelin-contracts
 forge test --root . -vv
 ```
 
-Le test déploie le token et le Governor localement. Les deux délégués conservent 60 et 40 voix sur le premier scrutin, même si le détenteur des 60 voix change de délégué après le snapshot et avant les votes. Le second scrutin attribue 100 voix au nouveau délégué. Les assertions portent sur l’émetteur du log VoteCast, le votant, l’identifiant de proposition, le sens, le poids, la justification et hasVoted.
+The test deploys the token and the Governor locally. The two delegates keep 60 and 40 votes on the first ballot, even if the holder of the 60 votes changes delegate after the snapshot and before the votes. The second ballot gives 100 votes to the new delegate. The assertions cover the emitter of the VoteCast log, the voter, the proposal ID, the support, the weight, the reason and hasVoted.
 
-Ce prototype utilise une horloge en secondes pour faciliter le rapprochement avec HCS. HCS distingue les nanosecondes. La convention pour un mandat publié pendant la seconde du snapshot reste à définir avec Dev B. La proposition sert uniquement à tester le vote, son exécution et le financement de la trésorerie sont hors du scénario.
+This prototype uses a clock in seconds to make matching with HCS easier. HCS has nanosecond precision. The convention for a mandate published during the snapshot second was later fixed in `docs/interfaces.md` (strictly before the snapshot second). The proposal is only used to test the vote; its execution and the treasury funding are outside the scenario.
 
-## Essai réseau (Hedera testnet)
+## Network run (Hedera testnet)
 
-Depuis ce dossier, compiler avec la commande Forge ci-dessus, puis lancer `npm ci`. Avec un compte **de test** alimenté et son fichier local HEDERA_PRIVATE_KEY / HEDERA_EVM_ADDRESS, exécuter `node --env-file=/chemin/vers/.env testnet.mjs`. Un lancement déploie deux contrats neufs et envoie trois transactions (délégation, proposition et vote). Il affiche les liens avant d’attendre les reçus. La vérification finale compare le VoteCast relu sur le mirror aux cinq champs attendus.
+From this folder, compile with the Forge command above, then run `npm ci`. With a funded **test** account and its local HEDERA_PRIVATE_KEY / HEDERA_EVM_ADDRESS file, run `node --env-file=/path/to/.env testnet.mjs`. One run deploys two fresh contracts and sends three transactions (delegation, proposal and vote). It prints the links before waiting for the receipts. The final check compares the VoteCast read back from the mirror with the five expected fields.
 
-Si seule la relecture a échoué, relancer `node mirror-vote.mjs ADRESSE_GOVERNOR HASH_TX_VOTE` pour retrouver le vote déjà envoyé. Le runner complet crée une nouvelle expérience à chaque invocation.
+If only the read-back failed, run `node mirror-vote.mjs GOVERNOR_ADDRESS VOTE_TX_HASH` to find the vote already sent. The full runner creates a new experiment on every invocation.

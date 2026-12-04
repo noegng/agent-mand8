@@ -1,20 +1,20 @@
-# Délégués de vote à mandat
+# Mandated voting delegates
 
-Proposition de périmètre pour le hackathon. Cible principale Hedera Smartest DeFi Agent.
+Proposed scope for the hackathon. Main target: Hedera Smartest DeFi Agent.
 
-## Parcours et responsabilités
+## Flow and responsibilities
 
-1. Chaque délégué publie son adresse, son mandat versionné et une règle d’abstention sur HCS. Son nom ENS résout vers cette adresse et pointe vers le topic de ses mandats. Le détenteur appelle delegate sur le token ERC20Votes avant le snapshot du Governor.
-2. Le service détecte ProposalCreated sur le Governor configuré. Le MVP reconnaît une seule action de trésorerie, un engagement de jetons de test. Il décode la cible et le montant depuis les données exécutables.
-3. Chaque agent rapproche l’action de son mandat et du rapport de trésorerie daté. Le modèle explique le compromis et cite les éléments utilisés. Une règle vérifie les limites chiffrées avant signature. Une cible inconnue, une source absente ou un rapport périmé conduisent à une abstention motivée.
-4. Le délégué publie sa justification et la référence au mandat sur HCS puis appelle castVoteWithReason. À la reprise, vérifier hasVoted et rechercher le reçu avant toute nouvelle tentative.
-5. Le vérificateur relit VoteCast, le mandat en vigueur au snapshot et le rapport référencé. Il recalcule le résultat attendu et affiche vote, poids, clause et verdict. Une pièce indisponible donne « vérification en attente ».
-6. L’humain peut changer de délégué. Le vote courant conserve les poids du snapshot. L’interface montre la prise d’effet sur le prochain snapshot.
+1. Each delegate publishes its address, its versioned mandate and an abstention rule on HCS. Its ENS name resolves to that address and points to the topic of its mandates. The holder calls delegate on the ERC20Votes token before the Governor's snapshot.
+2. The service detects ProposalCreated on the configured Governor. The MVP recognises a single treasury action, a commitment of test tokens. It decodes the target and the amount from the calldata.
+3. Each agent matches the action against its mandate and the dated treasury report. The model explains the trade-off and cites the evidence used. A rule checks the numeric limits before signing. An unknown target, a missing source or a stale report lead to a reasoned abstention.
+4. The delegate publishes its rationale and the reference to its mandate on HCS, then calls castVoteWithReason. On restart, check hasVoted and look for the receipt before any new attempt.
+5. The verifier reads VoteCast, the mandate in force at the snapshot and the referenced report. It recomputes the expected result and shows vote, weight, clause and verdict. Missing evidence gives "verification pending".
+6. The human can change delegate. The current ballot keeps the snapshot weights. The interface shows that the change takes effect at the next snapshot.
 
-## Critères de démo
+## Demo criteria
 
-Deux délégués disposant chacun de voix votent en sens opposé sur la même proposition. Chaque verdict renvoie au mandat, au rapport et au reçu. Un exemple divergent est détecté. Un second scrutin montre l’effet du changement de délégation. Les fonds et jetons sont exclusivement de test.
+Two delegates, each holding votes, vote in opposite directions on the same proposal. Each verdict links to the mandate, the report and the receipt. A divergent example is detected. A second ballot shows the effect of the delegation change. Funds and tokens are test-only.
 
-## Ordre de réalisation proposé
+## Proposed build order
 
-D’abord relier un Governor local à la lecture des mandats et aux votes. Ensuite porter ce circuit sur Hedera testnet et vérifier les reçus, puis connecter HCS et le modèle. Ajouter l’achat de rapport x402 si le circuit de vote est reproductible. Identité ERC-8004, débat public et exécution de l’allocation viennent ensuite. Gel : dimanche 6 déc., 10:00 heure de Paris. Soumission le même jour à 18:00. La démo doit tourner sur un site public.
+First connect a local Governor to the mandate reader and to the votes. Then move this loop to Hedera testnet and check the receipts, then connect HCS and the model. Add buying the report via x402 if the voting loop is reproducible. ERC-8004 identity, public debate and executing the allocation come after. Freeze: Sunday 6 Dec, 10:00 Paris time. Submission the same day at 18:00. The demo must run on a public site.

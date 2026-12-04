@@ -1,17 +1,17 @@
-# agentic-markets — consignes agent (ETHGlobal Agentic Markets, 3-6 déc. 2026, en ligne)
+# agentic-markets — agent instructions (ETHGlobal Agentic Markets, 3-6 Dec 2026, online)
 
-**Soumission : dim. 6 déc. 2026, 18:00 Paris (12:00 ET). Gel : dim. 6 déc., 10:00 Paris.** Appel finaliste : lun. 7 déc., 18:00 Paris.
-Source : cérémonie d'ouverture (`docs/brief.md`). Vidéo de 4 min max. Pour être finaliste, il faut un site public utilisable sans aide, déployé avant le gel.
+**Submission: Sun 6 Dec 2026, 18:00 Paris (12:00 ET). Freeze: Sun 6 Dec, 10:00 Paris.** Finalist call: Mon 7 Dec, 18:00 Paris.
+Source: opening ceremony (`docs/brief.md`). Video of 4 min max. To be a finalist, you need a public site that anyone can use without help, deployed before the freeze.
 
-**Avant tout travail, lire [`docs/team-rules.md`](docs/team-rules.md)** (qui fait quoi, propriété des fichiers, git, méthode).
-Contexte (prix, track visé, règles ETHGlobal) : [`docs/brief.md`](docs/brief.md). Périmètre : [`docs/spec.md`](docs/spec.md).
-Parcours de démo : [`docs/demo-flow.md`](docs/demo-flow.md). Contrats partagés : [`docs/interfaces.md`](docs/interfaces.md).
-Décisions : [`docs/decisions.md`](docs/decisions.md). Avancement et passages de relais : [`docs/plan.md`](docs/plan.md).
+**Before any work, read [`docs/team-rules.md`](docs/team-rules.md)** (who does what, file ownership, git, method).
+Context (prizes, target track, ETHGlobal rules): [`docs/brief.md`](docs/brief.md). Scope: [`docs/spec.md`](docs/spec.md).
+Demo flow: [`docs/demo-flow.md`](docs/demo-flow.md). Shared contracts: [`docs/interfaces.md`](docs/interfaces.md).
+Decisions: [`docs/decisions.md`](docs/decisions.md). Progress and handoffs: [`docs/plan.md`](docs/plan.md).
 
-Si on ne sait pas pour quel dev on travaille, demander à l'humain : « Dev A, Dev B ou Dev C ? »
+If you don't know which dev you are working for, ask the human: "Dev A, Dev B or Dev C?"
 
-**Idée : délégués de vote IA à mandat public.** Les cases « Avant de coder » de `docs/plan.md` sont cochées (3 déc.) : le build est ouvert.
-Démo amorcée sur testnet : adresses publiques dans `deployments/testnet.json`. Clés des comptes de démo : `state/testnet.json`, hors git, jamais commitées ni affichées.
+**Idea: AI voting delegates with a public mandate.** The "Before coding" boxes in `docs/plan.md` are ticked (3 Dec): the build is open.
+Demo bootstrapped on testnet: public addresses in `deployments/testnet.json`. Demo account keys: `state/testnet.json`, outside git, never committed or displayed.
 
-Hedera testnet (et Sepolia si ENS) uniquement, jamais de mainnet ni de fonds réels. Jamais de secret dans git.
-Ne jamais envoyer de formulaire, message Discord ou soumission au nom de l'équipe : préparer le texte.
+Hedera testnet (and Sepolia for ENS) only, never mainnet or real funds. Never a secret in git.
+Never send a form, a Discord message or a submission on the team's behalf: prepare the text.

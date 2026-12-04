@@ -1,87 +1,84 @@
-# Contrats partagés (v1, conventions figées le 3 déc.)
+# Shared contracts (v1, conventions frozen on 3 Dec)
 
-**Source de vérité, une fois créée : `packages/types/src/index.ts`** (types commentés + fixtures JSON). Ce fichier en résume les règles.
-Changer un contrat = commit dédié, annoncé dans la PR, fixtures et tests mis à jour dans le même commit.
+**Source of truth, once created: `packages/types/src/index.ts`** (commented types + JSON fixtures). This file summarises its rules.
+Changing a contract = dedicated commit, announced in the PR, fixtures and tests updated in the same commit.
 
-## Conventions (proposition)
-- Montants en plus petite unité du token, chaînes décimales (jamais de flottants) ; `bigint` en JS.
-- Adresses EVM en minuscules avec `0x` ; identifiants Hedera au format `0.0.x` quand ils viennent du mirror node.
-- Horodatages HCS : `consensus_timestamp` du mirror node, tel quel (chaîne).
-- Hash des documents (mandat, rapport) : SHA-256 du JSON canonique (RFC 8785, JCS), en hexadécimal minuscule avec `0x`. Décidé le 3 déc.
-- Mandat en vigueur : le dernier mandat du délégué publié strictement avant le début de la seconde du snapshot. Un mandat publié pendant cette seconde compte pour le scrutin suivant. Décidé le 3 déc.
-- Rapport de trésorerie : valide 30 jours avant le snapshot. Il est authentifié par sa publication sur un topic HCS dont seule la source détient la submit key. Le délégué le référence par topic, numéro de séquence et hash. Un rapport plus ancien entraîne une abstention motivée. Un rapport publié à la seconde du snapshot ou après est exclu, selon la même règle que le mandat, et entraîne aussi une abstention motivée. Décidé le 3 déc.
-- Identité des délégués : nom ENS qui résout vers l'adresse EVM du délégué et pointe vers le topic HCS de ses mandats. Format exact (ENSIP-26, Sepolia) à vérifier au spike ENS.
+## Conventions
+- Amounts in the token's smallest unit, as decimal strings (never floats); `bigint` in JS.
+- EVM addresses in lowercase with `0x`; Hedera IDs in `0.0.x` format when they come from the mirror node.
+- HCS timestamps: the mirror node's `consensus_timestamp`, as is (string).
+- Document hash (mandate, report): SHA-256 of the canonical JSON (RFC 8785, JCS), lowercase hex with `0x`. Decided on 3 Dec.
+- Mandate in force: the delegate's last mandate published strictly before the start of the snapshot second. A mandate published during that second counts for the next ballot. Decided on 3 Dec.
+- Treasury report: valid for 30 days before the snapshot. It is authenticated by its publication on an HCS topic whose submit key only the source holds. The delegate references it by topic, sequence number and hash. An older report leads to a reasoned abstention. A report published at the snapshot second or after is excluded, by the same rule as the mandate, and also leads to a reasoned abstention. Decided on 3 Dec.
+- Delegate identity: an ENS name that resolves to the delegate's EVM address and points to the HCS topic of its mandates. Exact format (ENSIP-26, Sepolia) to be checked in the ENS spike.
 
-- Raison on-chain de `castVoteWithReason` : `hcs:<topicId>/<sequence> <vote> (<clause>)`. Le vérificateur retrouve la justification par ce préfixe et vérifie que le topic est celui du délégué. Décidé le 3 déc. (#6).
-- `Verdict.clause` : identifiant stable (`minimum-reserve`, `stale-report`, `report-after-snapshot`…, cf. `packages/mandate`). L'interface fait le libellé.
-- `Verdict.missing` : liste parmi `vote`, `mandate`, `report`, `rationale`.
+- On-chain reason of `castVoteWithReason`: `hcs:<topicId>/<sequence> <vote> (<clause>)`. The verifier finds the rationale through this prefix and checks that the topic is the delegate's. Decided on 3 Dec (#6).
+- `Verdict.clause`: stable identifier (`minimum-reserve`, `stale-report`, `report-after-snapshot`…, see `packages/mandate`). The interface provides the label.
+- `Verdict.missing`: list among `vote`, `mandate`, `report`, `rationale`.
 
-## Messages HCS (décidé par Noé le 3 déc.)
-- **Un topic par délégué**, dont la submit key est la clé du délégué. Il y publie ses mandats et ses justifications. C'est ce topic que pointe son nom ENS (`hedera-mandate-topic`). Une justification publiée ailleurs n'est pas reconnue par le vérificateur.
-- **Un topic pour la source du rapport**, dont la submit key appartient à la source. Il porte les rapports de trésorerie.
-- Chaque message est un JSON UTF-8 : `{"type": "mandate" | "rationale" | "report", "v": 1, ...}`. Le reste du message est l'objet de `packages/types` **sans** `published` (`Mandate`, `VoteRationale`, `TreasuryReport`). `published` est reconstruit par le lecteur à partir du mirror node (`topic_id`, `sequence_number`, `consensus_timestamp`).
-- Le lecteur ignore un message illisible, de `type` inconnu ou de `v` différent de 1. Il ne le traite pas comme une erreur.
-- Rapport : `asOf` vaut la seconde entière du `consensus_timestamp` de sa publication, et non une date déclarée par la source (décision n°7).
-- Hash d'un document (mandat, rapport) : SHA-256 du JSON canonique du message tel que publié (RFC 8785).
+## HCS messages (decided by Noé on 3 Dec)
+- **One topic per delegate**, whose submit key is the delegate's key. It publishes its mandates and rationales there. This is the topic its ENS name points to (`hedera-mandate-topic`). A rationale published elsewhere is not recognised by the verifier.
+- **One topic for the report source**, whose submit key belongs to the source. It carries the treasury reports.
+- Each message is UTF-8 JSON: `{"type": "mandate" | "rationale" | "report", "v": 1, ...}`. The rest of the message is the `packages/types` object **without** `published` (`Mandate`, `VoteRationale`, `TreasuryReport`). `published` is rebuilt by the reader from the mirror node (`topic_id`, `sequence_number`, `consensus_timestamp`).
+- The reader ignores an unreadable message, an unknown `type` or a `v` other than 1. It does not treat it as an error.
+- Report: `asOf` is the whole second of the `consensus_timestamp` of its publication, not a date declared by the source (decision #7).
+- Hash of a document (mandate, report): SHA-256 of the canonical JSON of the message as published (RFC 8785).
 
-## Objets à définir
-| Objet | Produit par | Lu par | Contenu clé (à préciser) |
+## Objects
+| Object | Produced by | Read by | Key content |
 |---|---|---|---|
-| `Mandate` (HCS) | délégué | vérificateur, web | délégué, version, règle chiffrée (ex. réserve minimale en mois), règle d'abstention, date d'effet |
-| `TreasuryReport` | source (x402 en option) | délégué, vérificateur | trésorerie, dépenses mensuelles, date, source |
-| `Proposal` | Governor (`ProposalCreated`) | délégué | id, cible, montant décodé des calldata, snapshot |
-| `VoteRationale` (HCS) | délégué | vérificateur, web | proposalId, vote, réf. du mandat, réf. du rapport, explication du modèle |
-| `Verdict` | vérificateur | web | vote enregistré, poids, vote attendu, clause, `fidèle` / `divergent` / `en attente` |
+| `Mandate` (HCS) | delegate | verifier, web | delegate, version, numeric rule (e.g. minimum reserve in months), abstention rule, effective date |
+| `TreasuryReport` | source (x402 optional) | delegate, verifier | treasury, monthly spending, date, source |
+| `Proposal` | Governor (`ProposalCreated`) | delegate | id, target, amount decoded from the calldata, snapshot |
+| `VoteRationale` (HCS) | delegate | verifier, web | proposalId, vote, mandate ref, report ref, model explanation |
+| `Verdict` | verifier | web | recorded vote, weight, expected vote, clause, `faithful` / `divergent` / `pending` |
 
-## API vérificateur → web
-Proposition à relire avec Dev B. Le web connaît le Governor, le proposalId et le délégué affiché.
+## Verifier API → web
+The web app knows the Governor, the proposalId and the displayed delegate.
 
-`GET /api/governors/{governor}/proposals/{proposalId}/delegates/{delegate}/verdict` renvoie un objet `Verdict`.
+`GET /api/governors/{governor}/proposals/{proposalId}/delegates/{delegate}/verdict` returns a `Verdict` object.
 
-`GET /api/governors/{governor}/proposals/{proposalId}/verdicts` renvoie `Verdict[]`, un par délégué ayant des voix au snapshot. C'est l'écran « Votes et vérification » (#5).
+`GET /api/governors/{governor}/proposals/{proposalId}/verdicts` returns `Verdict[]`, one per delegate holding votes at the snapshot. This is the "Votes and verification" screen (#5).
 
-`GET /api/governors/{governor}/proposals/{proposalId}/mandates` renvoie, pour chaque délégué, le mandat en vigueur au snapshot : adresse, nom ENS (null tant qu'ENS n'est pas branché), version, seuil, `HcsRef` et hash. C'est l'écran « Mandats ». Le web ne lit jamais le mirror node directement (#5). Les deux adresses sont au format EVM et le proposalId est un entier décimal sans signe. Le serveur fixe le réseau au démarrage (Hedera testnet pour la démo).
+`GET /api/governors/{governor}/proposals/{proposalId}/mandates` returns, for each delegate, the mandate in force at the snapshot: address, ENS name (null until ENS is connected), version, threshold, `HcsRef` and hash. This is the "Mandates" screen. The web app never reads the mirror node directly (#5). Both addresses are in EVM format and the proposalId is an unsigned decimal integer. The server sets the network at startup (Hedera testnet for the demo).
 
-| Réponse | Comportement côté web |
+| Response | Web behaviour |
 |---|---|
-| 200, faithful ou divergent | Afficher la clause, le poids et les références aux preuves. |
-| 200, pending | Afficher les pièces manquantes. Cela inclut un vote absent ou pas encore indexé. |
-| 400, paramètres invalides | Corriger les identifiants avant de relancer. |
-| 404, Governor inconnu | Vérifier le déploiement configuré. |
-| 503, source indisponible | Afficher l’indisponibilité et autoriser une nouvelle tentative. |
+| 200, faithful or divergent | Show the clause, the weight and the references to the evidence. |
+| 200, pending | Show the missing evidence. This includes a vote that is missing or not yet indexed. |
+| 400, invalid parameters | Fix the identifiers before retrying. |
+| 404, unknown Governor | Check the configured deployment. |
+| 503, source unavailable | Show the outage and allow a retry. |
 
-En mode local, le web peut retrouver le verdict correspondant dans `packages/types/fixtures/local.json` avec les mêmes identifiants. Le service HTTP relève du build après validation de la checklist.
+In local mode, the web app can find the matching verdict in `packages/types/fixtures/local.json` with the same identifiers.
 
-## Déploiement : front Vercel, back Railway (décision n°12)
+## Deployment: Vercel front end, Railway backend (decision #12)
 
-**Vérificateur dans le navigateur (Dev A → web).** `apps/verifier/src/browser.ts` ne dépend ni de Node ni d'un serveur. Il expose les mêmes formes que l'API HTTP :
-- `loadDirectory()` → `{ parent, governor, reportTopic, delegates: { ens, address, topic }[] }`, lu sur ENS (Sepolia) ;
-- `loadVerdicts(governor, proposalId)` → `(Verdict & { delegate, ens })[]` ;
-- `loadMandates(governor, proposalId)` → mandat en vigueur au snapshot par délégué (nom ENS, topic, hash).
+**Verifier in the browser (Dev A → web).** `apps/verifier/src/browser.ts` depends on neither Node nor a server. It exposes the same shapes as the HTTP API:
+- `loadDirectory()` → `{ parent, governor, reportTopic, delegates: { ens, address, topic }[] }`, read from ENS (Sepolia);
+- `loadVerdicts(governor, proposalId)` → `(Verdict & { delegate, ens })[]`;
+- `loadMandates(governor, proposalId)` → mandate in force at the snapshot, per delegate (ENS name, topic, hash).
 
-Le web l'importe directement : il n'y a pas d'URL de vérificateur à configurer. L'API `apps/verifier/src/server.ts` reste disponible pour les tests.
+The web app imports it directly: there is no verifier URL to configure. The `apps/verifier/src/server.ts` API remains available for tests.
 
-**Agents (Dev B → back).** `apps/agent/src/main.ts` exporte `startDelegates(config): { stop(): Promise<void> }`. La fonction surveille le Governor (polling du mirror, environ 10 s) et lance `runDelegate` pour chaque délégué à chaque `ProposalCreated`. `config` contient : `governor`, `reportTopic`, et `delegates: { name, accountId, privateKey, topic }[]`. Le back lit ces valeurs dans `deployments/testnet.json` et dans ses variables d'environnement. Le fournisseur du modèle est choisi par Dev B (décision n°6), avec sa clé en variable d'environnement Railway.
+**Agents (Dev B → backend).** `apps/agent/src/main.ts` exports `startDelegates(config): { stop(): Promise<void> }`. The function watches the Governor (mirror polling, about 10 s) and runs `runDelegate` for each delegate on every `ProposalCreated`. `config` contains `governor`, `reportTopic`, `delegates: { name, accountId, privateKey, topic }[]`, and optionally `beneficiaries` and `model`. The backend reads these values from `deployments/testnet.json` and from its environment variables. The model is chosen by decision #6, with its key in a Railway environment variable.
 
-**Back Railway (Dev A → web).** URL fournie au web par `NEXT_PUBLIC_BACKEND_URL`. CORS limité au domaine Vercel et aux URL de prévisualisation.
+**Railway backend (Dev A → web).** URL given to the web app through `NEXT_PUBLIC_BACKEND_URL`. CORS restricted to the Vercel domain and the preview URLs.
 
-| Route | Effet | Réponse |
+| Route | Effect | Response |
 |---|---|---|
-| `POST /api/ballots` | Ouvre un scrutin « engager 30 000 sur 100 000 ». **1 scrutin max toutes les 10 min.** | `201 { proposalId, snapshotSeconds, voteEnd, tx }`, ou `429 { retryAfterSeconds }` |
-| `POST /api/delegation` body `{ "to": "reserve" \| "growth" }` | La détentrice déplace ses 60 voix (scène 5 de la démo) | `200 { tx, effectiveFrom: "next-snapshot" }` |
-| `GET /api/status` | Agents en marche, dernier scrutin, solde HBAR du compte de démo | `200 { agents: "running" \| "stopped", lastBallot, hbar }` |
+| `POST /api/ballots` | Opens a ballot "commit 30,000 of 100,000". **At most 1 ballot every 10 min.** | `201 { proposalId, snapshotSeconds, voteEnd, tx }`, or `429 { retryAfterSeconds }` |
+| `POST /api/delegation` body `{ "to": "reserve" \| "growth" }` | The holder moves her 60 votes (demo scene 5) | `200 { tx, to, effectiveFrom: "next-snapshot" }` |
+| `GET /api/status` | Agents running, last ballot, HBAR balance of the demo account | `200 { agents: "running" \| "stopped", lastBallot, hbar, governor }` |
 
-Toutes les clés restent sur Railway. Le navigateur n'en voit aucune.
+All keys stay on Railway. The browser sees none.
 
-## Brouillon utilisable en local (à relire ensemble)
+## Local draft
 
-`packages/types/src/index.ts` décrit les objets échangés. Pour le parcours principal, importer `packages/types/fixtures/local.json` comme LocalScenario. Toutes les adresses, références HCS et transactions de ce fichier sont fictives. Les deux délégués utilisent le même rapport, exprimé dans la même unité que l’allocation. L’exemple de reçu porte sur 60 et 40 voix. Le rapprochement se fait par Governor, identifiant de proposition et adresse du délégué.
+`packages/types/src/index.ts` describes the exchanged objects. For the main flow, import `packages/types/fixtures/local.json` as a LocalScenario. All addresses, HCS references and transactions in that file are fictitious. Both delegates use the same report, expressed in the same unit as the allocation. The sample receipt covers 60 and 40 votes. Matching is done by Governor, proposal ID and delegate address.
 
-Proposition pour le snapshot en secondes : prendre le dernier mandat du délégué publié strictement avant le début de la seconde du snapshot. Un mandat publié pendant cette seconde sera éligible au scrutin suivant. Convention de snapshot, validité et authentification des rapports : figées ci-dessus (3 déc.). L’API du vérificateur reste à relire avec Dev B en début de build.
-
-## Destinataires autorisés (4 déc., revue de sécurité)
-Le nom parent ENS publie `hedera-beneficiaries` : les adresses EVM autorisées à recevoir un transfert de trésorerie, séparées par des virgules (démo : `secondHolder`). Un `transfer` vers une autre adresse est décodé `asset: "unknown"`, et la règle attend alors l'abstention `unknown-action`, quel que soit le montant.
-- Agents : `AgentsConfig.beneficiaries`, passé par le back depuis `deployments/testnet.json`.
-- Vérificateur : liste lue sur ENS. Si l'enregistrement est absent, aucun contrôle.
-Sans ce contrôle, n'importe qui pouvait proposer un transfert vers lui-même, et Croissance votait pour si le montant respectait son seuil.
-
+## Allowed recipients (4 Dec, security review)
+The ENS parent name publishes `hedera-beneficiaries`: the EVM addresses allowed to receive a treasury transfer, comma-separated (demo: `secondHolder`). A `transfer` to any other address is decoded as `asset: "unknown"`, and the rule then expects the `unknown-action` abstention, whatever the amount.
+- Agents: `AgentsConfig.beneficiaries`, passed by the backend from `deployments/testnet.json`.
+- Verifier: list read from ENS. If the record is missing, no check.
+Without this check, anyone could propose a transfer to themselves, and Growth would vote for it if the amount respected its threshold.

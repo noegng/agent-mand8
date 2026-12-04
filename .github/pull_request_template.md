@@ -1,11 +1,11 @@
-## Quoi
-<!-- 1 à 3 lignes -->
+## What
+<!-- 1 to 3 lines -->
 
 ## Dev
 - [ ] Dev A  - [ ] Dev B  - [ ] Dev C
-- [ ] Je ne touche que mes fichiers (`docs/team-rules.md` §2), sinon : changement de contrat partagé dans un commit dédié, annoncé ici
+- [ ] I only touch my own files (`docs/team-rules.md` §2); otherwise: shared contract change in a dedicated commit, announced here
 
-## Vérifié
-- [ ] `npm test` vert
-- [ ] Aucun secret (`.env`, clé, mnémonique) dans le diff
-- [ ] Transactions testnet ajoutées à `docs/PROOF.md` (si applicable)
+## Checked
+- [ ] `npm test` green
+- [ ] No secret (`.env`, key, mnemonic) in the diff
+- [ ] Testnet transactions added to `docs/PROOF.md` (if applicable)

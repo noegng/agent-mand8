@@ -1,24 +1,24 @@
-# Scripts testnet (Dev A)
+# Testnet scripts (Dev A)
 
-Hedera testnet et Sepolia uniquement. Le `.env` (hors git) fournit `HEDERA_PRIVATE_KEY` et `HEDERA_EVM_ADDRESS`, un compte ECDSA de test alimenté (environ 30 HBAR pour un amorçage complet).
+Hedera testnet and Sepolia only. The `.env` (outside git) provides `HEDERA_PRIVATE_KEY` and `HEDERA_EVM_ADDRESS`, a funded ECDSA test account (about 30 HBAR for a full bootstrap).
 
 ```sh
 npm ci && (cd ../contracts && forge build)
-node --env-file=/chemin/vers/.env bootstrap.mjs   # comptes, jeton, Governor, topics, mandats, rapport, délégations
-node --env-file=/chemin/vers/.env ens.mjs         # noms ENS des délégués (Sepolia), à partir du déploiement
-node --env-file=/chemin/vers/.env propose.mjs     # ouvre un scrutin : engager 30 000 sur 100 000
-node --env-file=/chemin/vers/.env smoke-vote.mjs reserve <proposalId> [--diverge]   # vote de fumée sans modèle
-node --env-file=/chemin/vers/.env delegate.mjs <reserve|growth>   # la détentrice déplace ses 60 voix
+node --env-file=/path/to/.env bootstrap.mjs   # accounts, token, Governor, topics, mandates, report, delegations
+node --env-file=/path/to/.env ens.mjs         # ENS names of the delegates (Sepolia), from the deployment
+node --env-file=/path/to/.env propose.mjs     # opens a ballot: commit 30,000 of 100,000
+node --env-file=/path/to/.env smoke-vote.mjs reserve <proposalId> [--diverge]   # smoke vote without a model
+node --env-file=/path/to/.env delegate.mjs <reserve|growth>   # the holder moves her 60 votes
 ```
 
-- `bootstrap.mjs` peut être relancé : chaque étape réussie est notée dans `state/testnet.json` et sautée ensuite. Ce fichier contient les clés générées des délégués et du second détenteur. Il est ignoré par git, ne le partagez jamais. Pour repartir de zéro, déplacez-le ailleurs.
-- Le script écrit `deployments/testnet.json`, qui ne contient que des adresses publiques : jeton, Governor, délégués, topics et noms ENS. Le vérificateur et le web le lisent.
-- `ens.mjs` réécrit, sur le resolver de `mandate-delegates.eth` :
-  - pour chaque délégué : son adresse Hedera (coinType `0x80000128`), son `agent-context` et son `hedera-mandate-topic` ;
-  - sur le nom parent : `hedera-governor` et `hedera-report-topic`.
+- `bootstrap.mjs` can be rerun: each successful step is recorded in `state/testnet.json` and skipped afterwards. That file holds the generated keys of the delegates and of the second holder. It is ignored by git; never share it. To start from scratch, move it elsewhere.
+- The script writes `deployments/testnet.json`, which only holds public addresses: token, Governor, delegates, topics and ENS names. The verifier and the web app read it.
+- `ens.mjs` rewrites, on the resolver of `mandate-delegates.eth`:
+  - for each delegate: its Hedera address (coinType `0x80000128`), its `agent-context` and its `hedera-mandate-topic`;
+  - on the parent name: `hedera-governor`, `hedera-report-topic` and `hedera-beneficiaries` (the only address allowed to receive a treasury transfer).
 
-  Il relit ensuite le tout par le Universal Resolver.
+  It then reads everything back through the Universal Resolver.
 
-- `smoke-vote.mjs` remplace l'agent pour les tests : `packages/mandate` décide, la justification est publiée sur le topic du délégué, puis `castVoteWithReason` la cite. Avec `--diverge`, le script vote à l'opposé de la règle et l'explication commence par « INJECTED DIVERGENT EXAMPLE ».
-- **État de départ de la démo** : la détentrice délègue à Réserve. Après une répétition de la scène 5, revenir à cet état avec `delegate.mjs reserve`.
-- `smoke-vote.mjs` attend l'ouverture du scrutin (fin du délai de vote) et réutilise une justification déjà publiée pour ce scrutin, au lieu d'en publier une seconde.
+- `smoke-vote.mjs` replaces the agent for tests: `packages/mandate` decides, the rationale is published on the delegate's topic, then `castVoteWithReason` cites it. With `--diverge`, the script votes against the rule and the explanation starts with "INJECTED DIVERGENT EXAMPLE".
+- **Demo starting state**: the holder delegates to Reserve. After rehearsing scene 5, return to this state with `delegate.mjs reserve`.
+- `smoke-vote.mjs` waits for the ballot to open (end of the voting delay) and reuses a rationale already published for that ballot instead of publishing a second one.

@@ -1,10 +1,10 @@
 # AI usage
 
 ## Human decisions
-<!-- Qui a choisi l'idée, le parcours de démo, l'architecture, les contrats, le découpage, l'ordre de coupe. -->
+<!-- Who chose the idea, the demo flow, the architecture, the contracts, the work split, the cut order. -->
 
 ## Agent workflow
-<!-- Par dev : agent et modèle utilisés, tâches déléguées, ce qui a été relu et corrigé. -->
+<!-- Per dev: agent and model used, delegated tasks, what was reviewed and corrected. -->
 
 ## Verification
-<!-- Tests, vérifications navigateur, revue de sécurité. -->
+<!-- Tests, browser checks, security review. -->
