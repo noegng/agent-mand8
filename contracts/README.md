@@ -1,19 +1,19 @@
-# Contrats (Dev A)
+# Contracts (Dev A)
 
-`src/Mandates.sol` contient deux contrats :
-- `MandateToken` : ERC20Votes sans décimales, avec une horloge en secondes ;
-- `MandateGovernor` : OpenZeppelin 5.0.2, délai et durée de vote fixés au déploiement, quorum symbolique.
+`src/Mandates.sol` contains two contracts:
+- `MandateToken`: ERC20Votes without decimals, with a clock in seconds;
+- `MandateGovernor`: OpenZeppelin 5.0.2, voting delay and period set at deployment, symbolic quorum.
 
-Le même jeton porte les voix des détenteurs (60 et 40) et la trésorerie gardée par le Governor (100 000). Seul le vote compte pour la démo, l'exécution de l'allocation est hors périmètre.
+The same token carries the holders' votes (60 and 40) and the treasury held by the Governor (100,000). Only the vote matters for the demo; executing the allocation is out of scope.
 
 ```sh
 git clone --depth 1 --branch v5.0.2 https://github.com/OpenZeppelin/openzeppelin-contracts lib/openzeppelin-contracts
 forge test -vv
 ```
 
-Le test reprend le spike `spikes/a-governor` :
-- deux délégués votent en sens opposé avec 60 et 40 voix ;
-- une redélégation après le snapshot ne change pas le premier scrutin ;
-- le second scrutin donne 100 voix au nouveau délégué.
+The test reuses the `spikes/a-governor` spike:
+- two delegates vote in opposite directions with 60 and 40 votes;
+- a redelegation after the snapshot does not change the first ballot;
+- the second ballot gives 100 votes to the new delegate.
 
-Le déploiement et l'amorçage sur Hedera testnet passent par `scripts/`.
+Deployment and bootstrap on Hedera testnet go through `scripts/`.

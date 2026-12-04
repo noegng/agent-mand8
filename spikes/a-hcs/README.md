@@ -1,5 +1,5 @@
-# Mesure HCS sur Hedera testnet
+# HCS measurement on Hedera testnet
 
-Depuis ce dossier, lancer `npm ci`, puis `node --env-file=/chemin/vers/.env probe.mjs` avec Node 22+. Le fichier local fournit HEDERA_EVM_ADDRESS et HEDERA_PRIVATE_KEY pour un compte ECDSA alimenté en HBAR de test. Chaque lancement crée un topic et envoie un message distinct.
+From this folder, run `npm ci`, then `node --env-file=/path/to/.env probe.mjs` with Node 22+. The local file provides HEDERA_EVM_ADDRESS and HEDERA_PRIVATE_KEY for an ECDSA account funded with test HBAR. Each run creates a topic and sends a distinct message.
 
-Le programme affiche les identifiants des transactions et vérifie le contenu exact à la séquence confirmée. Le délai affiché commence à la réception du reçu de consensus et se termine à la lecture par le mirror node. Reporter les liens HashScan des transactions confirmées dans docs/PROOF.md.
+The program prints the transaction IDs and checks the exact content at the confirmed sequence number. The displayed delay starts when the consensus receipt arrives and ends when the mirror node returns the message. Record the HashScan links of the confirmed transactions in docs/PROOF.md.

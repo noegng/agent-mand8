@@ -1,26 +1,27 @@
-# Back Railway (Dev A, tâche A2)
+# Railway backend (Dev A, task A2)
 
-Un seul processus Node 24. Il fait tourner les délégués IA (`startDelegates` de `apps/agent`, Dev B) et expose au web les actions qui demandent une clé. Contrat : `docs/interfaces.md`, « Déploiement ».
+A single Node 24 process. It runs the AI delegates (`startDelegates` from `apps/agent`, Dev B) and exposes to the web app the actions that need a key. Contract: `docs/interfaces.md`, "Deployment".
 
-| Route | Effet |
+| Route | Effect |
 |---|---|
-| `POST /api/ballots` | Ouvre un scrutin « engager 30 000 sur 100 000 ». `201 { proposalId, snapshotSeconds, voteEnd, tx }`, ou `429 { retryAfterSeconds }` (1 scrutin toutes les 10 min). |
-| `POST /api/delegation` `{"to":"reserve"\|"growth"}` | La détentrice déplace ses voix. `200 { tx, to, effectiveFrom: "next-snapshot" }` |
+| `POST /api/ballots` | Opens a ballot "commit 30,000 of 100,000". `201 { proposalId, snapshotSeconds, voteEnd, tx }`, or `429 { retryAfterSeconds }` (1 ballot every 10 min). |
+| `POST /api/delegation` `{"to":"reserve"\|"growth"}` | The holder moves her votes. `200 { tx, to, effectiveFrom: "next-snapshot" }` |
 | `GET /api/status` | `{ agents, lastBallot, hbar, governor }` |
 
-## Lancer en local
+## Run locally
 ```sh
 npm ci --prefix apps/agent && npm ci --prefix apps/backend
-PORT=8794 AM_CORS_ORIGINS="http://localhost:3000" node --env-file=/chemin/vers/.env apps/backend/src/server.ts
+PORT=8794 AM_CORS_ORIGINS="http://localhost:3000" node --env-file=/path/to/.env apps/backend/src/server.ts
 ```
-En local, les clés des délégués sont lues dans `state/testnet.json`.
+Locally, the delegates' keys are read from `state/testnet.json`.
 
 ## Railway
-- Service relié au repo, avec la racine du repo comme répertoire. Le fichier de config est `railway.json` à la racine, lu par défaut par Railway (build : `npm ci` d'`apps/agent` et d'`apps/backend` ; démarrage : `node apps/backend/src/server.ts` ; healthcheck sur `/api/status`).
-- Variables :
-  - `HEDERA_PRIVATE_KEY` : la clé de la détentrice, vérifiée contre `deployments/testnet.json` ;
-  - `AM_ACCOUNTS_JSON` : le contenu de `state/testnet.dev-b.json` (comptes des délégués) ;
-  - `AM_CORS_ORIGINS` : le domaine Vercel de production, puis le suffixe des préversions, par exemple `https://<projet>.vercel.app,*-<équipe>.vercel.app`. Éviter `*.vercel.app` seul, qui autorise n'importe quel site Vercel.
-- Déployé : `https://backend-production-242101ba.up.railway.app` (projet Railway `agentic-markets`, service `backend`), par `railway up -s backend` depuis la racine du repo, pas à chaque merge.
-- Les clés ne quittent jamais le back : le navigateur n'en voit aucune et les journaux n'en écrivent aucune.
-- Au redéploiement, Railway envoie SIGTERM : les agents terminent leur passage, puis le processus s'arrête.
+- Service linked to the repo, with the repo root as its directory. The config file is `railway.json` at the root, read by Railway by default (build: `npm ci` of `apps/agent` and `apps/backend`; start: `node apps/backend/src/server.ts`; healthcheck on `/api/status`).
+- Variables:
+  - `HEDERA_PRIVATE_KEY`: the holder's key, checked against `deployments/testnet.json`;
+  - `AM_ACCOUNTS_JSON`: the content of `state/testnet.dev-b.json` (delegate accounts);
+  - `AM_CORS_ORIGINS`: allowed origins, comma-separated. `*` matches letters, digits and dashes only, so `https://agentic-markets-*.vercel.app` accepts the project's previews. Avoid `*.vercel.app` alone, which would allow any Vercel site;
+  - `ANTHROPIC_API_KEY`, `AM_MODEL` (`claude-haiku-5-5`): the delegates' model (decision #6). Without a key, rule only.
+- Deployed: `https://backend-production-242101ba.up.railway.app` (Railway project `agentic-markets`, service `backend`), with `railway up -s backend` from the repo root, not on every merge.
+- Keys never leave the backend: the browser sees none and the logs print none.
+- On redeploy, Railway sends SIGTERM: the agents finish their pass, then the process stops.

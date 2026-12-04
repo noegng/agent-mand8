@@ -1,78 +1,78 @@
-# Règles d'équipe — à lire par chaque agent avant de coder
+# Team rules — every agent reads this before coding
 
-ETHGlobal Agentic Markets (en ligne, 3 → 6 déc. 2026 ; appel finaliste le 7). Track visé : **Hedera — Smartest DeFi Agent** (+ ENS en second, engagé le 3 déc.).
-Réseau : Hedera testnet uniquement. **Gel des fonctionnalités : dim. 6 déc. 10:00 Paris. Soumission : dim. 6 déc. 18:00 Paris (12:00 ET). Appel finaliste : lun. 7 déc. 18:00 Paris.**
-Deux devs aujourd'hui (un 3e recherché : à 3, le prix finaliste passe de 250 à 1 000 USDC par personne), un agent Claude par dev,
-en parallèle. Le but de ces règles : ne jamais se marcher dessus.
+ETHGlobal Agentic Markets (online, 3 → 6 Dec 2026; finalist call on the 7th). Target track: **Hedera — Smartest DeFi Agent** (+ ENS as second, committed on 3 Dec).
+Network: Hedera testnet only. **Feature freeze: Sun 6 Dec 10:00 Paris. Submission: Sun 6 Dec 18:00 Paris (12:00 ET). Finalist call: Mon 7 Dec 18:00 Paris.**
+Two devs today (a third one wanted: with 3, the finalist prize goes from 250 to 1,000 USDC per person), one Claude agent per dev,
+in parallel. The purpose of these rules: never step on each other's toes.
 
-## 0. Avant de coder (méthode, non négociable)
-Pas de code produit tant que ces points ne sont pas cochés dans `docs/plan.md` : idée choisie, pitch en une phrase,
-parcours de démo avec le moment « wow », contrats (`docs/interfaces.md`) écrits, découpage validé, chaque dev sait
-dessiner le parcours de démo sans écran. **Les spikes (dossier `spikes/`) sont autorisés avant** : ils servent à dérisquer, pas à construire.
+## 0. Before coding (method, non-negotiable)
+No product code until these items are ticked in `docs/plan.md`: idea chosen, one-sentence pitch,
+demo flow with the "wow" moment, contracts (`docs/interfaces.md`) written, work split approved, each dev can
+draw the demo flow without a screen. **Spikes (`spikes/` folder) are allowed before**: they remove risk, they don't build the product.
 
-## 1. Qui fait quoi (validé par Noé le 3 déc.)
-Idée : **délégués de vote à mandat** (`docs/spec.md`, `docs/demo-flow.md`).
-- **Dev A, « chaîne et vérification »** : token ERC20Votes + Governor sur Hedera EVM (testnet), scripts de déploiement et d'amorçage
-  (comptes, délégations, propositions), lecture des événements (mirror node), topics HCS (mandats, justifications), vérificateur
-  (rejoue VoteCast + mandat au snapshot + rapport → verdict), `docs/PROOF.md` (chaque transaction testnet), ENS (noms des délégués qui résolvent vers leur adresse et leur topic de mandats ; bascule vers Dev C s'il arrive).
-- **Dev B, « agents et interface »** : délégués IA (lecture de la proposition, rapprochement avec le mandat, justification du modèle,
-  règle chiffrée avant signature, abstention motivée), achat du rapport en x402 (option), interface web (mandats, proposition, votes,
-  vérification, changement de délégation).
-- **Dev C (si recrue)** : reprend l'interface web de Dev B, ou ENS (identité des délégués, ENSIP-26) à la place de Dev A, selon son profil.
-- **Hébergement (décision n°12)** : front sur Vercel (Dev B), back sur Railway (Dev A, `apps/backend`). Le back fait tourner les agents de Dev B (`startDelegates` de `apps/agent`) et ouvre les scrutins. Le vérificateur tourne dans le navigateur.
-- Tâches du build, dans l'ordre : `docs/plan.md`, « Tâches du build ».
-- Pitch, vidéo, README : tous, à partir du gel.
+## 1. Who does what (approved by Noé on 3 Dec)
+Idea: **mandated voting delegates** (`docs/spec.md`, `docs/demo-flow.md`).
+- **Dev A, "chain and verification"**: ERC20Votes token + Governor on Hedera EVM (testnet), deployment and bootstrap scripts
+  (accounts, delegations, proposals), event reading (mirror node), HCS topics (mandates, rationales), verifier
+  (replays VoteCast + mandate at snapshot + report → verdict), `docs/PROOF.md` (every testnet transaction), ENS (delegate names that resolve to their address and mandate topic; moves to Dev C if one joins).
+- **Dev B, "agents and interface"**: AI delegates (reading the proposal, matching it against the mandate, model rationale,
+  numeric rule before signing, reasoned abstention), buying the report via x402 (optional), web interface (mandates, proposal, votes,
+  verification, delegation change).
+- **Dev C (if recruited)**: takes over Dev B's web interface, or ENS (delegate identity, ENSIP-26) instead of Dev A, depending on their profile.
+- **Hosting (decision #12)**: front end on Vercel (Dev B), backend on Railway (Dev A, `apps/backend`). The backend runs Dev B's agents (`startDelegates` from `apps/agent`) and opens the ballots. The verifier runs in the browser.
+- Build tasks, in order: `docs/plan.md`, "Build tasks".
+- Pitch, video, README: everyone, from the freeze.
 
-## 2. Propriété des fichiers
-Un agent **ne modifie que les fichiers de son dev**. S'il a besoin d'un changement chez l'autre, il le signale à son humain au lieu de le faire.
-(Arborescence proposée, créée au début du build.)
+## 2. File ownership
+An agent **only modifies its own dev's files**. If it needs a change on the other side, it tells its human instead of making it.
+(Proposed tree, created at the start of the build.)
 
-| Dev A | Dev B | Dev C (si recrue) | Partagés (commit dédié, annoncé dans la PR) |
+| Dev A | Dev B | Dev C (if recruited) | Shared (dedicated commit, announced in the PR) |
 |---|---|---|---|
-| `contracts/**` | `apps/agent/**` | `apps/web/**` (sinon Dev B) | `docs/interfaces.md`, `packages/types/**` (types + fixtures JSON) |
-| `apps/verifier/**`, `apps/backend/**`, `apps/ens/**` | `packages/mandate/**` (règle pure) | `apps/ens/**` (s'il reprend ENS) | `docs/spec.md`, `docs/demo-flow.md` |
+| `contracts/**` | `apps/agent/**` | `apps/web/**` (otherwise Dev B) | `docs/interfaces.md`, `packages/types/**` (types + JSON fixtures) |
+| `apps/verifier/**`, `apps/backend/**`, `apps/ens/**` | `packages/mandate/**` (pure rule) | `apps/ens/**` (if they take ENS) | `docs/spec.md`, `docs/demo-flow.md` |
 | `scripts/**`, `docs/PROOF.md` | | | |
 | `spikes/a-*` | `spikes/b-*` | `spikes/c-*` | |
 
 ## 3. Git
-- Branches courtes : `dev-a/<sujet>`, `dev-b/<sujet>`, `dev-c/<sujet>`. Jamais de `push --force` sur `main`.
-- **Fusion dans `main` par PR GitHub**, y compris les changements de contrat partagé : un commit dédié dans la PR, annoncé dans sa description.
-- **Dépendances** dans un commit à part (sur `main` ou leur propre PR), pour éviter les conflits de lockfile.
-- **Points de synchro** (fusion dans `main`, chacun fait un rebase sur `main` avant) : chaque jour à **13:00 et 21:00 Paris** (proposition),
-  plus le gel. Entre deux synchros, on fusionne plus souvent si c'est vert.
-- Avant de fusionner : `npm test` doit passer (la CI le refait).
-- **Jamais de commit** de clés privées, mnémoniques, `.env`, fichiers de comptes (`*.key`, `accounts/`, `state/`). Seul `.env.example`
-  est versionné. Le repo devient public à la soumission : l'historique doit être propre.
-- Pas de ligne d'attribution IA dans les messages de commit (l'usage de l'IA est documenté dans `AI_USAGE.md`).
+- Short branches: `dev-a/<topic>`, `dev-b/<topic>`, `dev-c/<topic>`. Never `push --force` on `main`.
+- **Merge into `main` through a GitHub PR**, including shared contract changes: a dedicated commit in the PR, announced in its description.
+- **Dependencies** in a separate commit (on `main` or in their own PR), to avoid lockfile conflicts.
+- **Sync points** (merge into `main`, everyone rebases on `main` first): every day at **13:00 and 21:00 Paris** (proposal),
+  plus the freeze. Between two sync points, merge more often if green.
+- Before merging: `npm test` must pass (CI runs it again).
+- **Never commit** private keys, mnemonics, `.env`, account files (`*.key`, `accounts/`, `state/`). Only `.env.example`
+  is versioned. The repo becomes public at submission: the history must be clean.
+- No AI attribution line in commit messages (AI usage is documented in `AI_USAGE.md`).
 
-## 4. Travailler sans attendre l'autre
-- Les contrats (`docs/interfaces.md`, `packages/types`) et un **mode local** (Governor sur une chaîne locale ou faux client)
-  sont écrits **avant** de se séparer.
-- Variable `AM_MODE=local|testnet` : chacun développe contre le local, on passe sur `testnet` quand la brique réelle est prête.
-- L'interface se construit contre les fixtures JSON de `packages/types` tant que le vérificateur n'expose pas son API.
-- Toute transaction testnet réelle (vote, délégation, message HCS) : son lien HashScan va dans `docs/PROOF.md`.
+## 4. Working without waiting for each other
+- The contracts (`docs/interfaces.md`, `packages/types`) and a **local mode** (Governor on a local chain or fake client)
+  are written **before** splitting up.
+- Variable `AM_MODE=local|testnet`: everyone develops against local, and switches to `testnet` when the real component is ready.
+- The interface is built against the JSON fixtures of `packages/types` until the verifier exposes its API.
+- Every real testnet transaction (vote, delegation, HCS message): its HashScan link goes into `docs/PROOF.md`.
 
-## 5. Méthode (plugin mattpocock-skills, mode hackathon)
-- Question de conception ou d'interface → skill `prototype` (jetable, plusieurs variantes).
-- Bloqué plus de 20 min sur un bug → skill `diagnosing-bugs`.
-- **TDD (skill `tdd`) uniquement** sur : la règle du mandat (vote attendu, abstention), le vérificateur (mandat au snapshot,
-  verdict), la reprise après crash du délégué (`hasVoted` avant toute nouvelle tentative). Le reste : à la main ou test de fumée.
-- À ne pas utiliser : `/implement` en TDD partout, `/to-spec`, `/to-tickets`, `/triage`, `/wayfinder`, `/improve-codebase-architecture`.
-- Avant le gel : `/security-review` sur les clés, la signature et les transactions.
-- Chaque friction avec les outils Hedera / ENS → une ligne dans `docs/dx-notes.md`.
-- Fin de session ou passage de relais : 3 lignes en bas de sa fiche dans `docs/plan.md` (ce qui marche, ce qui reste, comment lancer).
+## 5. Method (mattpocock-skills plugin, hackathon mode)
+- Design or interface question → `prototype` skill (throwaway, several variants).
+- Stuck on a bug for more than 20 min → `diagnosing-bugs` skill.
+- **TDD (`tdd` skill) only** on: the mandate rule (expected vote, abstention), the verifier (mandate at snapshot,
+  verdict), the delegate's crash recovery (`hasVoted` before any new attempt). Everything else: by hand or smoke test.
+- Not to be used: `/implement` with TDD everywhere, `/to-spec`, `/to-tickets`, `/triage`, `/wayfinder`, `/improve-codebase-architecture`.
+- Before the freeze: `/security-review` on keys, signing and transactions.
+- Every friction with Hedera / ENS tooling → one line in `docs/dx-notes.md`.
+- End of session or handoff: 3 lines at the bottom of your section in `docs/plan.md` (what works, what remains, how to run it).
 
-## 6. Périmètre de la démo
-Exigences du track Hedera : un agent IA qui décide et exécute au moins une action on-chain sur Hedera ; README (setup, archi,
-**comment il décide**) ; vidéo ≤ 4 min (règle ETHGlobal). Points bonus visés : journal de décisions sur HCS, garde-fous / approbation humaine,
-plusieurs agents, données payées en x402.
-Doit marcher (`docs/demo-flow.md`) : deux délégués votent en sens opposé sur la même proposition, chacun avec son reçu testnet ;
-le vérificateur relie chaque vote au mandat et au rapport ; un vote divergent est détecté ; un second scrutin montre l'effet du
-changement de délégation.
+## 6. Demo scope
+Hedera track requirements: an AI agent that decides and executes at least one on-chain action on Hedera; README (setup, architecture,
+**how it decides**); video ≤ 4 min (ETHGlobal rule). Target bonus points: decision log on HCS, guardrails / human approval,
+multiple agents, data paid with x402.
+Must work (`docs/demo-flow.md`): two delegates vote in opposite directions on the same proposal, each with its testnet receipt;
+the verifier links each vote to the mandate and the report; a divergent vote is detected; a second ballot shows the effect of the
+delegation change.
 
-## 7. Ordre de coupe et gel
-- Gel : dim. 6 déc. 10:00 Paris (corrigé le 3 déc.). Après le gel : correctifs, README, vidéo (4 min max), `AI_USAGE.md`, formulaire. Le site public est déployé avant le gel.
-- ENS : spike Sepolia le ven. 4 déc. au matin ; s'il échoue avant midi, ENS est coupé.
-- Ordre de coupe (premier coupé en premier) : débat public entre délégués → exécution de l'allocation → identité ERC-8004
-  → achat du rapport en x402 → ENS (engagé, coupé en dernier). **Jamais coupés :** les deux votes testnet avec reçus, le journal HCS, le vérificateur, le vote divergent détecté.
-- Vidéo tournée scène par scène dès que le parcours marche, pas la nuit de la clôture.
+## 7. Cut order and freeze
+- Freeze: Sun 6 Dec 10:00 Paris (corrected on 3 Dec). After the freeze: fixes, README, video (4 min max), `AI_USAGE.md`, form. The public site is deployed before the freeze.
+- ENS: Sepolia spike on the morning of Fri 4 Dec; if it fails before noon, ENS is cut.
+- Cut order (first cut first): public debate between delegates → executing the allocation → ERC-8004 identity
+  → buying the report via x402 → ENS (committed, cut last). **Never cut:** the two testnet votes with receipts, the HCS log, the verifier, the detected divergent vote.
+- Video shot scene by scene as soon as the flow works, not on the night of the deadline.
