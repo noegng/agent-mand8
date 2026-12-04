@@ -5,7 +5,7 @@ import { clauseLabel, fromSeconds, missingLabel, type Verdict, type Vote } from 
 import { remainingMonths, type BallotView } from '@/lib/ballot';
 import { fmtWeight, Swatch } from '@/components/calorimeter';
 import { cn } from '@/utils/cn';
-import { RiArrowRightLine, RiCheckLine, RiErrorWarningLine, RiExternalLinkLine, RiTimeLine } from '@remixicon/react';
+import { RiCheckLine, RiErrorWarningLine, RiExternalLinkLine, RiTimeLine } from '@remixicon/react';
 
 const HASHSCAN = 'https://hashscan.io/testnet';
 const voteLabel: Record<Vote, string> = { for: 'For', against: 'Against', abstain: 'Abstain' };
@@ -31,8 +31,8 @@ export function VerdictChip({ status }: { status: Verdict['status'] }) {
     pending: { label: 'Verification pending', Icon: RiTimeLine, cls: 'border-dashed border-steel/60 text-steel' },
   }[status];
   return (
-    <span className={cn('inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap', ui.cls)}>
-      <ui.Icon className='size-4' aria-hidden />
+    <span className={cn('inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-medium whitespace-nowrap', ui.cls)}>
+      <ui.Icon className='size-3.5' aria-hidden />
       {ui.label}
     </span>
   );
@@ -59,6 +59,7 @@ export function DelegateRows({ view }: { view: BallotView }) {
           );
         }
         const tx = verdict.recorded.transactionHash;
+        const reserve = mandate?.mandate ? `min ${mandate.mandate.minimumMonths} months${months ? `, ${months} left` : ''}` : 'no mandate';
         return (
           <li
             key={i}
@@ -75,26 +76,19 @@ export function DelegateRows({ view }: { view: BallotView }) {
               </span>
               {mandate?.ens && <span className='truncate font-mono text-[12px] text-steel'>{mandate.ens}</span>}
             </div>
-            <span className='text-right whitespace-nowrap'>
-              <span className='text-[13px] text-steel'>voted </span>
-              <b className='font-semibold text-ink'>{voteLabel[verdict.recorded.vote]}</b>
-              <span className='ml-2 font-mono text-ink'>{fmtWeight(BigInt(verdict.recorded.weight))}</span>
-            </span>
-            <div className='col-span-3 sm:col-span-1'>
-              <VerdictChip status={verdict.status} />
-            </div>
-            <div className='col-span-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line pt-2 text-[13px] text-steel sm:col-span-4'>
-              <span className='flex flex-wrap items-center gap-x-2'>
-                <span>
-                  {mandate?.mandate ? `Mandate: min ${mandate.mandate.minimumMonths} months of reserve` : 'No mandate'}
-                  {months && ` · ${months} left`}
-                </span>
-                <RiArrowRightLine className='size-4 text-hair' aria-hidden />
-                <span>
-                  expected <b className='font-semibold text-ink'>{voteLabel[verdict.expected]}</b> ({clauseLabel[verdict.clause]})
-                </span>
+            <div className='flex flex-col items-end text-right'>
+              <span className='whitespace-nowrap'>
+                <span className='text-[13px] text-steel'>voted </span>
+                <b className='font-semibold text-ink'>{voteLabel[verdict.recorded.vote]}</b>
+                <span className='ml-2 font-mono text-ink'>{fmtWeight(BigInt(verdict.recorded.weight))}</span>
               </span>
-              <span className='font-mono text-[12px]'>
+              <span className='text-[12px] text-steel' title={`Mandate: ${reserve}`}>
+                expected <b className='font-semibold text-ink'>{voteLabel[verdict.expected]}</b> · {clauseLabel[verdict.clause]}
+              </span>
+            </div>
+            <div className='col-span-3 flex items-center justify-between gap-3 sm:col-span-1 sm:flex-col sm:items-end sm:gap-1'>
+              <VerdictChip status={verdict.status} />
+              <span className='font-mono text-[11px] text-steel'>
                 {live ? <External href={`${HASHSCAN}/transaction/${tx}`}>receipt {tx.slice(0, 10)}…</External> : `receipt ${tx.slice(0, 10)}… (local)`}
               </span>
             </div>
@@ -162,11 +156,14 @@ export function BallotDetails({ view }: { view: BallotView }) {
         <h3 className='text-[15px] font-semibold text-ink'>Proposal #{short(proposal.proposalId)}</h3>
         <div className='flex flex-col gap-5 rounded-xl border border-line bg-panel p-5'>
           <p className='text-[17px] text-ink'>Commit {fmt(proposal.allocation)} tokens from the treasury</p>
-          <dl className='grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4'>
-            {facts.map(([k, v]) => (
-              <div key={k} className='flex flex-col gap-1 bg-panel-2 px-4 py-3'>
+          <dl className='grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4'>
+            {facts.map(([k, v], i) => (
+              <div key={k} className={cn('flex flex-col gap-1.5', i === facts.length - 1 && 'sm:border-l sm:border-hair sm:pl-6')}>
                 <dt className='text-[12px] text-steel'>{k}</dt>
-                <dd className='font-mono text-[15px] text-ink'>{v}</dd>
+                <dd className='flex items-baseline gap-1.5 font-mono text-ink'>
+                  <span className='text-[26px] leading-none'>{v.split(' ')[0]}</span>
+                  <span className='text-[12px] text-steel'>{v.split(' ').slice(1).join(' ')}</span>
+                </dd>
               </div>
             ))}
           </dl>

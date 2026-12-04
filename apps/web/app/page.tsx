@@ -29,22 +29,22 @@ const steps = [
 function HowItWorks() {
   return (
     <section id='how' className='scroll-mt-20 border-y border-line bg-panel/60'>
-      <div className='mx-auto flex w-full max-w-[1440px] flex-col gap-10 px-5 py-20 sm:px-8 lg:px-12'>
+      <div className='mx-auto flex w-full max-w-[1440px] flex-col gap-10 px-5 py-16 sm:px-8 lg:px-12'>
         <div className='flex max-w-3xl flex-col gap-3'>
           <h2 className='text-[32px] leading-tight font-semibold tracking-[-0.03em] text-ink sm:text-[40px]'>How verification works</h2>
           <p className='text-[17px] leading-relaxed text-steel'>
             A delegate is only as good as the promise you can check. The order matters: the mandate is public before the weights are frozen.
           </p>
         </div>
-        <ol className='grid gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3'>
+        <ol className='grid border-t border-hair pt-0 md:grid-cols-3 md:pt-8'>
           {steps.map((step, i) => (
-            <li key={step.title} className='flex flex-col gap-4 bg-ground p-6 sm:p-8'>
-              <span className='grid size-8 place-items-center rounded-full border border-hair font-mono text-[13px] text-steel' aria-hidden>
-                {i + 1}
+            <li key={step.title} className='flex flex-col gap-3 border-b border-line py-6 md:border-b-0 md:border-l md:px-8 md:py-2 md:first:border-l-0 md:first:pl-0'>
+              <span className='font-mono text-[13px] text-steel' aria-hidden>
+                0{i + 1}
               </span>
               <h3 className='text-[19px] font-semibold tracking-[-0.01em] text-ink'>{step.title}</h3>
               <p className='text-[15px] leading-relaxed text-steel'>{step.body}</p>
-              <a href={step.proof[1]} target='_blank' rel='noreferrer' className='mt-auto text-[14px] text-ink underline'>
+              <a href={step.proof[1]} target='_blank' rel='noreferrer' className='mt-auto pt-1 text-[14px] text-ink underline'>
                 {step.proof[0]}
               </a>
             </li>

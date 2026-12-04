@@ -78,7 +78,7 @@ export function DelegationPicker({ delegates }: { delegates: DelegateOption[] })
             type='button'
             disabled={!changed || sending.status === 'sending'}
             onClick={submit}
-            className='inline-flex h-11 items-center gap-2 rounded-md bg-ink px-5 font-semibold text-ground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-panel-2 disabled:text-steel'
+            className='inline-flex h-11 items-center gap-2 rounded-md border border-ink bg-ink px-5 font-semibold text-ground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:border-hair disabled:bg-transparent disabled:text-steel disabled:hover:opacity-100'
           >
             {sending.status === 'sending' && <RiLoader4Line className='size-4 animate-spin' aria-hidden />}
             {sending.status === 'sending' ? 'Transaction in progress…' : changed ? `Delegate to ${delegates.find((d) => d.key === selected)?.name}` : 'Change delegate'}
@@ -97,6 +97,8 @@ export function DelegationPicker({ delegates }: { delegates: DelegateOption[] })
             sending.message
           ) : current === null ? (
             'Reading the current delegate on chain…'
+          ) : !changed && currentOption ? (
+            `${currentOption.name} already carries the votes: pick the other delegate to move them. A change takes effect at the next snapshot.`
           ) : (
             'A change takes effect at the next snapshot; the current ballot keeps its weights.'
           )}

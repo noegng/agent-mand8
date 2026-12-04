@@ -107,14 +107,14 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
     <>
       <SiteNav agents={agents} onOpen={BACKEND_URL ? open : undefined} sending={sending} />
 
-      <section id='ballot' className='mx-auto grid w-full max-w-[1440px] scroll-mt-20 gap-10 px-5 pt-8 pb-16 sm:px-8 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1fr)] lg:gap-12 lg:px-12 lg:pt-10'>
-        {/* Left column: the hook, the action, and which ballot the instrument shows. */}
-        <div className='flex flex-col gap-8 lg:pt-8'>
+      <section id='ballot' className='mx-auto grid w-full max-w-[1440px] scroll-mt-20 gap-8 px-5 pt-8 pb-12 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:px-12 lg:pt-10'>
+        {/* Left column, top: the hook, the action, and which ballot the instrument shows (directly above the panel on phones). */}
+        <div className='flex flex-col gap-6 sm:gap-8 lg:col-start-1 lg:row-start-1 lg:pt-6'>
           <div className='flex flex-col gap-5'>
-            <h1 className='max-w-[14ch] text-[40px] leading-[1.04] font-semibold tracking-[-0.035em] text-balance text-ink sm:text-[56px] xl:text-[64px]'>
+            <h1 className='text-[38px] leading-[1.04] font-semibold tracking-[-0.035em] text-balance text-ink sm:text-[52px] xl:text-[56px]'>
               Every vote, verified in your browser.
             </h1>
-            <p className='max-w-[46ch] text-[17px] leading-relaxed text-steel sm:text-[19px]'>
+            <p className='max-w-[46ch] text-[16px] leading-relaxed text-steel sm:text-[18px]'>
               AI delegates publish a mandate on Hedera before each ballot; your browser checks every vote against it. No server to take at its
               word.
             </p>
@@ -140,7 +140,7 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
                 How verification works
               </a>
             </div>
-            <p className='text-[14px] text-steel' role='status'>
+            <p className={cn('text-[14px] text-steel', opening.status === 'idle' && 'max-sm:sr-only')} role='status'>
               {opening.status === 'done' ? (
                 <>
                   Ballot opened (<External href={HASHSCAN_TX(opening.tx)}>transaction</External>). Both delegates vote within a minute; the ring fills
@@ -176,24 +176,11 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
                 );
               })}
             </div>
-            <p className='max-w-[52ch] text-[14px] text-steel'>
-              {isLive ? ballot.note : `${ballot.note}. Replay: recorded ballot, proofs already on chain.`}
-            </p>
-          </div>
-
-          <div className='flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-6 text-[14px] text-steel'>
-            <span>
-              Delegate carrying the demo holder’s votes: <b className='font-semibold text-ink'>{carrier ?? '…'}</b>
-            </span>
-            <a href='#delegation' className='inline-flex items-center gap-1 text-ink underline'>
-              Change delegate
-              <RiArrowRightLine className='size-4' aria-hidden />
-            </a>
           </div>
         </div>
 
         {/* Right: the instrument panel. */}
-        <div className='flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_24px_60px_-30px_rgba(0,0,0,0.8)]'>
+        <div className='flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start shadow-[0_24px_60px_-30px_rgba(0,0,0,0.8)]'>
           <div className='flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4'>
             <p className='min-w-0 font-mono text-[13px] text-steel'>
               <span className='text-ink'>Proposal #{short(view?.proposal.proposalId ?? ballot.proposalId)}</span>
@@ -239,6 +226,21 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
                   : 'Reading ENS, the Hedera mirror and the Governor, then recomputing the verdicts in your browser…'}
               </p>
             )}
+          </div>
+        </div>
+        {/* Left column, bottom: what the selected ballot is, and who carries the demo holder's votes (below the panel on phones). */}
+        <div className='flex flex-col gap-6 lg:col-start-1 lg:row-start-2'>
+          <p className='max-w-[52ch] text-[14px] text-steel'>
+            {isLive ? ballot.note : `${ballot.note}. Replay: recorded ballot, proofs already on chain.`}
+          </p>
+          <div className='flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-6 text-[14px] text-steel'>
+            <span>
+              Delegate carrying the demo holder’s votes: <b className='font-semibold text-ink'>{carrier ?? '…'}</b>
+            </span>
+            <a href='#delegation' className='inline-flex items-center gap-1 text-ink underline'>
+              Change delegate
+              <RiArrowRightLine className='size-4' aria-hidden />
+            </a>
           </div>
         </div>
       </section>

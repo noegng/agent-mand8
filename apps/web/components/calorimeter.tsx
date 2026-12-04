@@ -9,11 +9,11 @@ import { cn } from '@/utils/cn';
 const SIDES: Vote[] = ['against', 'for', 'abstain'];
 const SIDE_LABEL: Record<Vote, string> = { against: 'Against', for: 'For', abstain: 'Abstain' };
 
-// Geometry, in viewBox units. The viewBox is wider than the ring so the readouts sit beside their arcs.
-const W = 900;
-const H = 600;
+// Geometry, in viewBox units. The viewBox leaves the top corners free for the two fixed readouts.
+const W = 760;
+const H = 580;
 const CX = W / 2;
-const CY = H / 2;
+const CY = 285;
 const R = 212; // recorded ring (centre line)
 const STROKE = 30;
 const GR = 172; // ghost ring (expected by the mandates)
@@ -53,6 +53,29 @@ function arcs(split: Split): { list: Arc[]; count: number } {
     return arc;
   });
   return { list, count };
+}
+
+type Span = { start: number; end: number };
+
+/** Where the two rings disagree: the stretches of the turn whose recorded side differs from the expected side. */
+function mismatch(recorded: Split, expected: Split): Span[] {
+  const segs = (s: Split) => arcs(s).list.filter((a) => a.visible).map((a) => ({ side: a.side, start: a.start, end: a.start + a.length }));
+  const out: Span[] = [];
+  for (const r of segs(recorded)) {
+    for (const e of segs(expected)) {
+      if (r.side === e.side) continue;
+      const start = Math.max(r.start, e.start);
+      const end = Math.min(r.end, e.end);
+      if (end - start > 0.5) out.push({ start, end });
+    }
+  }
+  out.sort((a, b) => a.start - b.start);
+  return out.reduce<Span[]>((acc, s) => {
+    const last = acc[acc.length - 1];
+    if (last && s.start - last.end < 0.5) last.end = Math.max(last.end, s.end);
+    else acc.push({ ...s });
+    return acc;
+  }, []);
 }
 
 const ease = 'cubic-bezier(0.16, 1, 0.3, 1)';
@@ -117,6 +140,44 @@ function Seams({ split }: { split: Split }) {
   );
 }
 
+// Between the two rings: an ink band over every stretch where they disagree, bracketed at both ends.
+const MR = (GR + GSTROKE / 2 + R - STROKE / 2) / 2;
+
+function Divergence({ spans }: { spans: Span[] }) {
+  return (
+    <g>
+      {spans.map((s, i) => (
+        <g key={i}>
+          <circle
+            cx={CX}
+            cy={CY}
+            r={MR}
+            fill='none'
+            stroke='var(--color-ink)'
+            strokeWidth={5}
+            pathLength={UNITS}
+            strokeDasharray={`${q(s.end - s.start)} ${UNITS}`}
+            strokeDashoffset={q(-s.start)}
+            transform={`rotate(-90 ${CX} ${CY})`}
+          />
+          {[s.start, s.end].map((at) => (
+            <line
+              key={at}
+              x1={CX}
+              y1={CY - (GR - GSTROKE / 2)}
+              x2={CX}
+              y2={CY - (R + STROKE / 2)}
+              stroke='var(--color-ink)'
+              strokeWidth={2}
+              transform={`rotate(${q((at / UNITS) * 360)} ${CX} ${CY})`}
+            />
+          ))}
+        </g>
+      ))}
+    </g>
+  );
+}
+
 function Swatch({ side, className }: { side: Vote; className?: string }) {
   return (
     <span
@@ -132,7 +193,9 @@ function Swatch({ side, className }: { side: Vote; className?: string }) {
   );
 }
 
-function Readout({ side, weight, all, align }: { side: Vote; weight: bigint; all: bigint; align: 'start' | 'end' | 'center' }) {
+type ReadoutProps = { side: Vote; weight: bigint; expected: bigint; all: bigint; diverging: string[]; align: 'start' | 'end' | 'center' };
+
+function Readout({ side, weight, expected, all, diverging, align }: ReadoutProps) {
   return (
     <div className={cn('flex flex-col gap-1', align === 'end' && 'items-end text-right', align === 'center' && 'items-center text-center')}>
       <span className='flex items-center gap-2 text-[12px] font-semibold tracking-[0.14em] text-steel uppercase'>
@@ -143,6 +206,13 @@ function Readout({ side, weight, all, align }: { side: Vote; weight: bigint; all
         <span className='text-[44px] leading-none text-ink'>{fmtWeight(weight)}</span>
         <span className='text-[15px] text-steel'>{percent(weight, all)} %</span>
       </span>
+      {expected !== weight && (
+        <span className='mt-1 flex items-center gap-2 text-[13px] text-ink'>
+          <span aria-hidden className='inline-block h-[5px] w-4 bg-ink' />
+          expected <b className='font-mono font-medium'>{fmtWeight(expected)}</b>
+          {diverging.length > 0 && <span className='text-steel'>· {diverging.join(', ')}</span>}
+        </span>
+      )}
     </div>
   );
 }
@@ -154,19 +224,21 @@ export function Calorimeter({ rows, className }: { rows: RowView[]; className?: 
   const all = total(recorded);
   const pending = rows.filter((r) => r.verdict.status === 'pending').length;
   const divergent = rows.filter((r) => r.verdict.status === 'divergent').length;
-  const { list, count } = arcs(recorded);
 
-  // Readouts sit beside the middle of their arc; a lone side reads at 3 o'clock, clear of the 50 % mark.
-  const readouts = list
-    .filter((a) => a.visible)
-    .map((a) => {
-      const turn = count === 1 ? 0.25 : (a.start + a.length / 2) / UNITS;
-      const angle = turn * 2 * Math.PI - Math.PI / 2;
-      const x = q(CX + (R + STROKE / 2 + 36) * Math.cos(angle));
-      const y = q(CY + (R + STROKE / 2 + 36) * Math.sin(angle));
-      const align: 'start' | 'end' | 'center' = x > CX + 40 ? 'start' : x < CX - 40 ? 'end' : 'center';
-      return { side: a.side, x, y, align };
-    });
+  const spans = mismatch(recorded, expected);
+  // Fixed anchors so a side never moves: For reads top left, Against top right (its arc always starts at 12 and
+  // runs clockwise), Abstain bottom left, shown only when someone abstained or was expected to.
+  const shown = (s: Vote) => s !== 'abstain' || recorded.abstain > 0n || expected.abstain > 0n;
+  const readout = (side: Vote, align: ReadoutProps['align']) => (
+    <Readout
+      side={side}
+      weight={recorded[side]}
+      expected={expected[side]}
+      all={all}
+      align={align}
+      diverging={rows.filter((r) => r.verdict.status === 'divergent' && r.verdict.expected === side).map((r) => r.name)}
+    />
+  );
 
   const summary =
     all === 0n
@@ -224,6 +296,7 @@ export function Calorimeter({ rows, className }: { rows: RowView[]; className?: 
 
           <Ring split={recorded} r={R} stroke={STROKE} hatch={hatch} />
           <Seams split={recorded} />
+          <Divergence spans={spans} />
 
           <text x={CX} y={CY + 6} textAnchor='middle' className='fill-ink font-mono text-[52px]'>
             {all === 0n ? '—' : fmtWeight(all)}
@@ -233,25 +306,15 @@ export function Calorimeter({ rows, className }: { rows: RowView[]; className?: 
           </text>
         </svg>
 
-        {/* Readouts beside their arcs (wide screens); below the ring on narrow ones. */}
-        {readouts.map((r) => (
-          <div
-            key={r.side}
-            className='absolute hidden transition-[left,top] duration-900 ease-[cubic-bezier(0.16,1,0.3,1)] sm:block'
-            style={{
-              left: `${(r.x / W) * 100}%`,
-              top: `${(r.y / H) * 100}%`,
-              transform: `translate(${r.align === 'start' ? '0' : r.align === 'end' ? '-100%' : '-50%'}, -50%)`,
-            }}
-          >
-            <Readout side={r.side} weight={recorded[r.side]} all={all} align={r.align} />
-          </div>
-        ))}
+        {/* Readouts in fixed corners (wide screens); below the ring on narrow ones, in the same order. */}
+        <div className='absolute top-[3%] left-0 hidden sm:block'>{readout('for', 'start')}</div>
+        <div className='absolute top-[3%] right-0 hidden sm:block'>{readout('against', 'end')}</div>
+        {shown('abstain') && <div className='absolute bottom-[3%] left-0 hidden sm:block'>{readout('abstain', 'start')}</div>}
       </div>
 
-      <div className='flex flex-wrap justify-center gap-8 sm:hidden'>
-        {readouts.map((r) => (
-          <Readout key={r.side} side={r.side} weight={recorded[r.side]} all={all} align='center' />
+      <div className='flex flex-wrap justify-center gap-x-10 gap-y-4 sm:hidden'>
+        {(['for', 'against', 'abstain'] as Vote[]).filter(shown).map((s) => (
+          <React.Fragment key={s}>{readout(s, 'center')}</React.Fragment>
         ))}
       </div>
 
@@ -262,7 +325,7 @@ export function Calorimeter({ rows, className }: { rows: RowView[]; className?: 
               ? 'Waiting for the delegates’ votes to be confirmed.'
               : 'No vote recorded.'
             : divergent
-              ? `${divergent} vote${divergent > 1 ? 's' : ''} diverge${divergent > 1 ? '' : 's'} from the mandate: the rings no longer align.`
+              ? `${divergent} vote${divergent > 1 ? 's' : ''} diverge${divergent > 1 ? '' : 's'} from the mandate: the marked stretch is where the rings disagree.`
               : pending
                 ? 'Votes confirmed so far match their mandates.'
                 : 'Every vote matches its mandate: the two rings align.'}
