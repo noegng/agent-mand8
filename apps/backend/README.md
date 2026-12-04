@@ -25,3 +25,44 @@ Locally, the delegates' keys are read from `state/testnet.json`.
 - Deployed: `https://backend-production-242101ba.up.railway.app` (Railway project `agentic-markets`, service `backend`), with `railway up -s backend` from the repo root, not on every merge.
 - Keys never leave the backend: the browser sees none and the logs print none.
 - On redeploy, Railway sends SIGTERM: the agents finish their pass, then the process stops.
+
+## Connect a demo agent over MCP
+
+From the repository root, install the local adapter with Node 24 and run the offline rehearsal.
+
+```sh
+npm ci --prefix apps/backend/mcp
+node apps/backend/mcp/smoke.mjs
+```
+
+### Rehearse with Codex CLI
+
+From the repository root, register the server once, then start a Codex session with enough time for Hedera to confirm the proposal.
+
+```sh
+codex mcp add agentic-markets -- "$(command -v node)" "$PWD/apps/backend/mcp/server.mjs"
+codex -c 'mcp_servers.agentic-markets.tool_timeout_sec=180'
+```
+
+1. Ask “Call `get_status` and show me the delegate status and latest ballot.” Look for `agents: running`.
+2. Ask “Call `open_demo_ballot` once. Show me the `proposalId` and `tx`.” Save both values for the pitch.
+3. Refresh the [demo site](https://agentic-markets-ten.vercel.app) while the ballot is open, select **Scrutin en direct**, and show how Reserve and Growth voted. Capture the verdict for each delegate alongside the proposal ID.
+
+### Other MCP clients
+
+In a desktop or CLI client that supports MCP over stdio, add the following server entry, replacing the script path with its absolute path on the demo machine. Pick a tool timeout of 180 seconds if the client supports it. The adapter starts locally and uses the existing Railway backend. Set `AM_BACKEND_URL` in the server environment to use a local backend instead.
+
+```json
+{
+  "mcpServers": {
+    "agentic-markets": {
+      "command": "node",
+      "args": ["/absolute/path/to/repo/apps/backend/mcp/server.mjs"]
+    }
+  }
+}
+```
+
+**Presenter cue.** Ask “Are the delegates running? If so, open one demo ballot and show me its proposal ID and creation transaction.” The agent calls `get_status` then `open_demo_ballot`. The latter asks the backend to open the fixed testnet proposal. Treat the returned ID as a string. Refresh the site while the ballot is open and select **Scrutin en direct**. Show the votes and the verifier's verdict as the delegates finish. The creation transaction proves the ballot opened. The verifier supplies the evidence for each vote.
+
+A busy backend or cooldown returns `retryAfterSeconds`. Use `get_status` to see whether a ballot is already open. After a timeout, check the latest proposal and its transaction before considering another opening. For a missed voting window, use a recorded ballot on the site and identify it as a replay.

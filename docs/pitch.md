@@ -82,7 +82,7 @@ Sourced facts:
 ## 5. The demo, told (≤ 4 min, aligned with the site)
 1. **The problem (20 s)**: "DAOs pay their delegates to vote. Nobody checks that they keep their promise. AI delegates are coming."
 2. **The promises (30 s)**: two AI delegates, Reserve (9 months of reserve) and Growth (6 months). ENS names → dated mandate on HCS, **before** the ballot.
-3. **The ballot (40 s)**: one click, "Commit 30,000 of 100,000". Both AIs vote on their own, in opposite directions, with a rationale written by Haiku ("70,000 remain, 90,000 are needed").
+3. **The ballot (40 s)**: Ask a connected agent, “Open the demo ballot and show me the receipt.” Show the proposal ID and creation transaction. Refresh the site, select **Scrutin en direct**, and follow Reserve and Growth as they vote on the same proposal. Voiceover: “I asked my agent to open one ballot. Two delegates read the same proposal. Each has a different promise to keep.” If the live window has closed, label the recorded ballot as a replay.
 4. **The verification (40 s)**: the browser reads ENS, HCS and the Governor, then recomputes. Result: faithful and faithful.
 5. **The "wow" moment (40 s)**: the divergent example. Reserve voted **for** despite its mandate, and the site shows **Divergent** with the breached clause.
 6. **The sanction (30 s)**: the holder takes her 60 votes away from Reserve. On the next ballot, the weight has changed.
@@ -108,3 +108,10 @@ Sourced facts:
 - **Traction**: have 3-5 people try the site, ideally a delegate or a DAO member (ETHGlobal Discord). Quote their feedback in the README. Messages are prepared in `HUMAN_STEPS` and sent by a human, never by an agent.
 - **README**: the first screen becomes the lived problem, the sourced figure and the link to the site, before the architecture.
 - **Site**: a hook sentence with the problem, and the divergent example highlighted.
+
+
+For the ballot scene, keep the full `proposalId` and creation `tx` from the chat alongside the browser recording. [Presenter setup and rehearsal](../apps/backend/README.md#rehearse-with-codex-cli)
+
+## After the hackathon
+
+The demo MCP runs on the presenter’s machine and opens one preset testnet ballot. A hosted MCP could give each external agent its own identity and permissions to propose or cast a delegated vote. That version needs scoped signing authority, an audit trail by caller, and persistent request IDs so a retried request returns the original receipt.
