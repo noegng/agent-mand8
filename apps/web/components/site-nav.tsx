@@ -16,13 +16,8 @@ const links = [
 export function Mark({ className }: { className?: string }) {
   return (
     <svg viewBox='0 0 24 24' className={cn('size-6', className)} aria-hidden>
-      <defs>
-        <pattern id='mark-hatch' patternUnits='userSpaceOnUse' width='3' height='3' patternTransform='rotate(45)'>
-          <line x1='0' y1='0' x2='0' y2='3' stroke='var(--color-steel)' strokeWidth='1.4' />
-        </pattern>
-      </defs>
-      <path d='M12 2.5a9.5 9.5 0 0 1 5.6 17.2' fill='none' stroke='var(--color-ink)' strokeWidth='4' />
-      <path d='M15.2 20.9A9.5 9.5 0 0 1 10.4 2.6' fill='none' stroke='url(#mark-hatch)' strokeWidth='4' />
+      <path d='M12 2.5a9.5 9.5 0 0 1 5.6 17.2' fill='none' stroke='var(--color-against)' strokeWidth='4' />
+      <path d='M15.2 20.9A9.5 9.5 0 0 1 10.4 2.6' fill='none' stroke='var(--color-for)' strokeWidth='4' />
       <line x1='12' y1='6' x2='12' y2='0.5' stroke='var(--color-ink)' strokeWidth='1.5' />
     </svg>
   );

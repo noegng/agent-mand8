@@ -1,4 +1,3 @@
-import { LookSwitcher } from '@/components/look-switcher';
 import { DelegationPicker } from '@/components/delegation-picker';
 import { LiveBallot } from '@/components/live-ballot';
 import { Mark, REPO_URL } from '@/components/site-nav';
@@ -100,7 +99,6 @@ export default function Home() {
     <main className='flex min-h-screen flex-col'>
       <LiveBallot delegates={delegates} how={<HowItWorks />} delegation={<Delegation />} />
       <Footer />
-      <LookSwitcher />
     </main>
   );
 }

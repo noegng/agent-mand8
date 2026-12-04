@@ -254,7 +254,7 @@ export function NeonRing({ recorded, expected, className }: { recorded: Fraction
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let palette = readPalette();
+    const palette = readPalette();
     let scale = 1;
     let frame = 0;
     let visible = true;
@@ -298,12 +298,6 @@ export function NeonRing({ recorded, expected, className }: { recorded: Fraction
       if (visible) redraw.current();
     });
     viewObserver.observe(canvas);
-    // A look change on <html> swaps the colour tokens: read them again.
-    const lookObserver = new MutationObserver(() => {
-      palette = readPalette();
-      paint(performance.now());
-    });
-    lookObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-look'] });
     const onReduce = () => redraw.current();
     reduce.addEventListener('change', onReduce);
     resize();
@@ -313,7 +307,6 @@ export function NeonRing({ recorded, expected, className }: { recorded: Fraction
       cancelAnimationFrame(frame);
       sizeObserver.disconnect();
       viewObserver.disconnect();
-      lookObserver.disconnect();
       reduce.removeEventListener('change', onReduce);
     };
   }, []);
