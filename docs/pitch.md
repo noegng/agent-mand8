@@ -10,6 +10,13 @@ Faits sourcés :
 - **Les DAO paient déjà leurs délégués pour voter et justifier leurs votes.**
   - Arbitrum, programme d'incitation des délégués (DIP) : jusqu'à 7 000 $ par mois et par délégué (renouvellement 2024). La communication de la justification comptait pour 25 % de la note. [Proposition DIP](https://forum.arbitrum.foundation/t/proposal-delegate-incentive-program-dip/26496), [The Defiant](https://thedefiant.io/arbitrum-dao-votes-on-usd1-5-million-program-to-reward-active-delegates)
   - Avril 2026 : seuls 68 % des votants ont publié une justification. Elle est publiée sur un forum, sans lien vérifiable avec le vote ni avec une promesse antérieure. [Résultats avril 2026](https://forum.arbitrum.foundation/t/rewarding-active-delegates-april-2026-results/30855)
+- **Cas réel, publié le 4 déc. 2026 : kpk (ex-karpatkey) et la trésorerie de Balancer.**
+  - Pendant 44 mois (févr. 2023 → sept. 2026), un tiers a géré la trésorerie (5,65 M$ au départ, 20,3 M$ au pic) **sous un mandat voté** : permissions élargies par BIP « step by step as trust grew », et une politique d'investissement (Investment Policy Statement).
+  - Le même acteur était **délégué de vote** : 423 propositions Snapshot sur 432 (97,9 %), avec une justification pour 97 % des votes.
+  - La preuve de fidélité est **déclarative** : 84 rapports écrits par kpk lui-même et un tableau de bord. Aucun moyen pour un tiers de vérifier chaque action contre le mandat. L'article ne définit pas ce qui serait une violation du mandat.
+  - kpk publie aussi un agent automatisé (« Carry, on autopilot », 30 nov. 2026) : les gérants mandatés passent à l'automatisation.
+  - **Pour le pitch :** le marché existe (DAO qui confient trésorerie et votes à un tiers sous mandat). Notre cran : la confiance « gagnée avec le temps » devient une vérification à chaque vote.
+  - [Rétrospective kpk](https://kpk.io/blog/balancer-treasury-retrospective) ; analyse complète sur le [forum Balancer](https://forum.balancer.fi/t/kpk-x-balancer-dao-mandate-retrospective-february-2023-to-september-2026/7327) (non lue).
 - **Pourquoi maintenant : les délégués IA arrivent.**
   - Vitalik Buterin propose des agents IA personnels qui votent pour leurs membres (février 2026). [Yahoo Finance](https://finance.yahoo.com/news/vitalik-buterin-proposes-ai-powered-091318131.html)
   - La NEAR Foundation prépare des délégués IA contre l'apathie des votants. [Cointelegraph](https://cointelegraph.com/news/near-foundation-ai-delegates-dao-voting)
