@@ -4,7 +4,7 @@ import { LiveBallot } from '@/components/live-ballot';
 import deployment from '../../../deployments/testnet.json';
 
 const names: Record<string, string> = { reserve: 'Réserve', growth: 'Croissance' };
-const delegates = deployment.delegates.map((d) => ({ address: d.address, name: names[d.name] ?? d.name, minimumMonths: d.minimumMonths }));
+const delegates = deployment.delegates.map((d) => ({ key: d.name, address: d.address, name: names[d.name] ?? d.name, minimumMonths: d.minimumMonths }));
 
 export default function Home() {
   return (
@@ -25,7 +25,7 @@ export default function Home() {
 
       <section className='flex flex-col gap-4'>
         <h2 className='text-label-lg text-text-strong-950'>Délégation</h2>
-        <DelegationPicker delegates={delegates} current={delegates[0].address} />
+        <DelegationPicker delegates={delegates} />
       </section>
     </main>
   );
