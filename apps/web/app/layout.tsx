@@ -1,24 +1,22 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Archivo, JetBrains_Mono } from 'next/font/google';
 import { cn } from '@/utils/cn';
 import { Provider as TooltipProvider } from '@/components/ui/tooltip';
 import './globals.css';
 
-// AlignUI design system font, wired to --font-sans in globals.css.
-const inter = Inter({
-  variable: '--font-inter',
-  subsets: ['latin'],
-});
+// Archivo for the interface, JetBrains Mono for figures, ids and hashes (wired in globals.css).
+const archivo = Archivo({ variable: '--font-archivo', subsets: ['latin'] });
+const jetbrains = JetBrains_Mono({ variable: '--font-jetbrains', subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Agentic Markets: mandated voting delegates',
-  description: 'AI delegates vote under a public mandate; every vote can be checked.',
+  title: 'Mandated voting delegates: every vote, verified in your browser',
+  description: 'AI delegates publish a mandate on Hedera before each ballot; your browser checks every vote against it.',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang='en' className={cn(inter.variable, 'antialiased')}>
-      <body className='min-h-full bg-bg-white-0 font-sans text-text-strong-950'>
+    <html lang='en' className={cn(archivo.variable, jetbrains.variable, 'antialiased')}>
+      <body>
         <TooltipProvider>{children}</TooltipProvider>
       </body>
     </html>

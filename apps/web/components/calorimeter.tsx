@@ -1,0 +1,163 @@
+// Calorimeter: the recorded vote split (neon outer ring) over the split the mandates expected (dashed inner ring),
+// with the readouts, the caption and the text alternative. The ring itself is drawn by NeonRing (canvas).
+// Every value comes from the verdicts recomputed in the browser; nothing here is hard-coded data.
+// For is blue, Against is amber, Abstain is steel: same design on every side, told apart by colour.
+import * as React from 'react';
+import type { RowView } from '@/lib/ballot';
+import type { Vote } from '@/lib/scenario';
+import { cn } from '@/utils/cn';
+import { NeonRing, RING, type Fractions } from '@/components/neon-ring';
+
+const SIDES: Vote[] = ['against', 'for', 'abstain'];
+const SIDE_LABEL: Record<Vote, string> = { against: 'Against', for: 'For', abstain: 'Abstain' };
+
+export type Split = Record<Vote, bigint>;
+
+export function splitOf(rows: RowView[], pick: 'recorded' | 'expected'): Split {
+  const split: Split = { against: 0n, for: 0n, abstain: 0n };
+  for (const { verdict } of rows) {
+    if (verdict.status === 'pending') continue;
+    const side = pick === 'recorded' ? verdict.recorded.vote : verdict.expected;
+    split[side] += BigInt(verdict.recorded.weight);
+  }
+  return split;
+}
+
+const total = (s: Split) => s.against + s.for + s.abstain;
+export const fmtWeight = (w: bigint) => new Intl.NumberFormat('en-US').format(w);
+const percent = (w: bigint, t: bigint) => (t === 0n ? 0 : Math.round((Number(w) / Number(t)) * 100));
+const fractions = (s: Split): Fractions => {
+  const t = Number(total(s));
+  return t === 0 ? { against: 0, for: 0, abstain: 0 } : { against: Number(s.against) / t, for: Number(s.for) / t, abstain: Number(s.abstain) / t };
+};
+
+function Swatch({ side, className }: { side: Vote; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'inline-block size-3 shrink-0 rounded-[3px]',
+        side === 'against' && 'bg-against shadow-[0_0_10px_-1px_var(--color-against)]',
+        side === 'for' && 'bg-for shadow-[0_0_10px_-1px_var(--color-for)]',
+        side === 'abstain' && 'border-[1.5px] border-steel',
+        className,
+      )}
+    />
+  );
+}
+
+type ReadoutProps = { side: Vote; weight: bigint; expected: bigint; all: bigint; diverging: string[]; align: 'start' | 'end' | 'center' };
+
+function Readout({ side, weight, expected, all, diverging, align }: ReadoutProps) {
+  return (
+    <div className={cn('flex flex-col gap-1', align === 'end' && 'items-end text-right', align === 'center' && 'items-center text-center')}>
+      <span className='flex items-center gap-2 text-[12px] font-semibold tracking-[0.14em] text-steel uppercase'>
+        <Swatch side={side} />
+        {SIDE_LABEL[side]}
+      </span>
+      <span className='flex items-baseline gap-2 font-mono'>
+        <span className='text-[44px] leading-none text-ink'>{fmtWeight(weight)}</span>
+        <span className='text-[15px] text-steel'>{percent(weight, all)} %</span>
+      </span>
+      {expected !== weight && (
+        <span className='mt-1 flex items-center gap-2 text-[13px] text-ink'>
+          <span aria-hidden className='inline-block h-[5px] w-4 bg-ink' />
+          expected <b className='font-mono font-medium'>{fmtWeight(expected)}</b>
+          {diverging.length > 0 && <span className='text-steel'>· {diverging.join(', ')}</span>}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function Calorimeter({ rows, className }: { rows: RowView[]; className?: string }) {
+  const recorded = splitOf(rows, 'recorded');
+  const expected = splitOf(rows, 'expected');
+  const all = total(recorded);
+  const pending = rows.filter((r) => r.verdict.status === 'pending').length;
+  const divergent = rows.filter((r) => r.verdict.status === 'divergent').length;
+
+  // Fixed anchors so a side never moves: For reads top left, Against top right (its arc always starts at 12 and
+  // runs clockwise), Abstain bottom left, shown only when someone abstained or was expected to.
+  const shown = (s: Vote) => s !== 'abstain' || recorded.abstain > 0n || expected.abstain > 0n;
+  const readout = (side: Vote, align: ReadoutProps['align']) => (
+    <Readout
+      side={side}
+      weight={recorded[side]}
+      expected={expected[side]}
+      all={all}
+      align={align}
+      diverging={rows.filter((r) => r.verdict.status === 'divergent' && r.verdict.expected === side).map((r) => r.name)}
+    />
+  );
+
+  const summary =
+    all === 0n
+      ? pending
+        ? 'No vote confirmed yet: verification pending.'
+        : 'No vote recorded on this ballot.'
+      : `Recorded votes: ${SIDES.filter((s) => recorded[s] > 0n)
+          .map((s) => `${SIDE_LABEL[s]} ${fmtWeight(recorded[s])} (${percent(recorded[s], all)} %)`)
+          .join(', ')}. Expected by the mandates: ${SIDES.filter((s) => expected[s] > 0n)
+          .map((s) => `${SIDE_LABEL[s]} ${fmtWeight(expected[s])}`)
+          .join(', ')}.`;
+
+  return (
+    <figure className={cn('flex flex-col gap-4', className)}>
+      {/* On phones the readouts move below, so the ring's empty side margins are cropped by the panel. */}
+      <div
+        className='relative w-full max-sm:-mx-[24%] max-sm:w-[148%]'
+        style={{ aspectRatio: `${RING.W} / ${RING.H}` }}
+        role='img'
+        aria-label={summary}
+      >
+        <NeonRing recorded={fractions(recorded)} expected={fractions(expected)} className='absolute inset-0 size-full' />
+
+        <div
+          className='pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1'
+          style={{ left: '50%', top: `${(RING.CY / RING.H) * 100}%` }}
+        >
+          <span className='font-mono text-[clamp(32px,5vw,52px)] leading-none text-ink'>{all === 0n ? '—' : fmtWeight(all)}</span>
+          <span className='text-[15px] text-steel'>{all === 0n ? (pending ? 'awaiting votes' : 'no votes') : 'votes'}</span>
+        </div>
+
+        {/* Readouts in fixed corners (wide screens); below the ring on narrow ones, in the same order. */}
+        <div className='absolute top-[3%] left-0 hidden sm:block'>{readout('for', 'start')}</div>
+        <div className='absolute top-[3%] right-0 hidden sm:block'>{readout('against', 'end')}</div>
+        {shown('abstain') && <div className='absolute bottom-[3%] left-0 hidden sm:block'>{readout('abstain', 'start')}</div>}
+      </div>
+
+      <div className='flex flex-wrap justify-center gap-x-10 gap-y-4 sm:hidden'>
+        {(['for', 'against', 'abstain'] as Vote[]).filter(shown).map((s) => (
+          <React.Fragment key={s}>{readout(s, 'center')}</React.Fragment>
+        ))}
+      </div>
+
+      <figcaption className='flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[13px] text-steel'>
+        <span className={cn('font-medium', divergent ? 'text-ink' : 'text-steel')}>
+          {all === 0n
+            ? pending
+              ? 'Waiting for the delegates’ votes to be confirmed.'
+              : 'No vote recorded.'
+            : divergent
+              ? `${divergent} vote${divergent > 1 ? 's' : ''} diverge${divergent > 1 ? '' : 's'} from the mandate: the marked stretch is where the rings disagree.`
+              : pending
+                ? 'Votes confirmed so far match their mandates.'
+                : 'Every vote matches its mandate: the two rings align.'}
+        </span>
+        <span className='flex items-center gap-4'>
+          <span className='flex items-center gap-2'>
+            <span aria-hidden className='inline-block h-1 w-6 bg-[repeating-linear-gradient(90deg,var(--color-steel)_0_6px,transparent_6px_9px)]' />
+            expected by mandates
+          </span>
+          <span className='flex items-center gap-2'>
+            <span aria-hidden className='inline-block h-1.5 w-6 rounded-full bg-[linear-gradient(90deg,var(--color-for),var(--color-against))]' />
+            recorded votes
+          </span>
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
+
+export { Swatch };

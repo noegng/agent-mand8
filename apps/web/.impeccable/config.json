@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/**"
+        ],
+        "createdAt": "2026-12-04T20:58:38.688Z",
+        "reason": "Decision sketches predate DESIGN.md and are not shipped; the shipped page uses JetBrains Mono as documented"
+      }
+    ]
+  }
+}
