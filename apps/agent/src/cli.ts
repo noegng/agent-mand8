@@ -35,10 +35,11 @@ const config: AgentsConfig = {
   governor: deployment.governor,
   reportTopic: deployment.reportTopic,
   delegates: [{ name, accountId: account.id, privateKey: account.key, topic: entry.topic }],
+  beneficiaries: [deployment.secondHolder],
   model: modelFromEnv(),
 };
 
-const proposal = await readProposal(config.governor, proposalId);
+const proposal = await readProposal(config.governor, proposalId, config.beneficiaries);
 if (!proposal) throw new Error(`proposition introuvable sur le mirror : ${proposalId}`);
 
 if (dryRun) {

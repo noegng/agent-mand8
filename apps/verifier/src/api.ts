@@ -8,7 +8,12 @@ import { delegatesFromEns, readProposal, gatherEvidence, type Delegate } from ".
 export { SourceUnavailable } from "./sources.ts";
 export type { Delegate } from "./sources.ts";
 
-export type Directory = { parent: string; governor: string | null; reportTopic: string | null; delegates: Delegate[] };
+export type Directory = {
+  parent: string; governor: string | null; reportTopic: string | null;
+  /** Destinataires autorisés des transferts (ENS `hedera-beneficiaries`) ; null si non publiés. */
+  beneficiaries: string[] | null;
+  delegates: Delegate[];
+};
 export type DelegateVerdict = Verdict & { delegate: string; ens: string };
 export type DelegateMandate = {
   delegate: string; ens: string; topic: string;
@@ -41,7 +46,7 @@ async function context(governor: string, proposalId: string) {
   if (!ADDRESS.test(governor) || !UINT.test(proposalId)) throw new BadRequest("adresse EVM et proposalId décimal attendus");
   const dir = await loadDirectory();
   if (governor.toLowerCase() !== dir.governor) throw new NotFound(`Governor inconnu : ENS ${dir.parent} annonce ${dir.governor}`);
-  const proposal = await readProposal(governor.toLowerCase() as `0x${string}`, proposalId);
+  const proposal = await readProposal(governor.toLowerCase() as `0x${string}`, proposalId, dir.beneficiaries);
   if (!proposal) throw new NotFound("proposition introuvable sur le mirror node");
   return { dir, proposal };
 }

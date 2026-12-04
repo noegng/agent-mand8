@@ -43,6 +43,13 @@ test("abstention quand l'action de la proposition n'a pas été reconnue", () =>
   assert.equal(result.clause, "unknown-action");
 });
 
+test("abstention quand le décodage marque l'action inconnue (destinataire non autorisé, autre fonction)", () => {
+  // Même une allocation qui respecterait le mandat : un transfert vers un inconnu n'est pas l'action prévue.
+  const result = expectedVote(growth, { ...proposal, asset: "unknown" }, report);
+  assert.equal(result.vote, "abstain");
+  assert.equal(result.clause, "unknown-action");
+});
+
 test("abstention quand aucun rapport de trésorerie n'est disponible", () => {
   const result = expectedVote(growth, proposal, null);
   assert.equal(result.vote, "abstain");

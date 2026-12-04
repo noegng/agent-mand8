@@ -50,8 +50,9 @@ export type Delegate = { ens: string; address: `0x${string}`; topic: string };
  */
 export async function delegatesFromEns(parent: string, labels: string[]) {
   const name = normalize(parent);
-  const [governor, reportTopic] = await Promise.all([
-    ens.getEnsText({ name, key: "hedera-governor" }), ens.getEnsText({ name, key: "hedera-report-topic" })]);
+  const [governor, reportTopic, beneficiaryList] = await Promise.all([
+    ens.getEnsText({ name, key: "hedera-governor" }), ens.getEnsText({ name, key: "hedera-report-topic" }),
+    ens.getEnsText({ name, key: "hedera-beneficiaries" })]);
   const delegates: Delegate[] = [];
   for (const label of labels) {
     const sub = normalize(`${label}.${parent}`);
@@ -59,7 +60,9 @@ export async function delegatesFromEns(parent: string, labels: string[]) {
       ens.getEnsAddress({ name: sub, coinType: HEDERA_TESTNET_COIN }), ens.getEnsText({ name: sub, key: "hedera-mandate-topic" })]);
     if (address && topic) delegates.push({ ens: sub, address: address.toLowerCase() as `0x${string}`, topic });
   }
-  return { governor: governor?.toLowerCase() ?? null, reportTopic: reportTopic ?? null, delegates };
+  // Destinataires autorisés des transferts de trésorerie, séparés par des virgules. Absent : aucun contrôle.
+  const beneficiaries = beneficiaryList ? beneficiaryList.split(",").map(a => a.trim().toLowerCase()).filter(Boolean) : null;
+  return { governor: governor?.toLowerCase() ?? null, reportTopic: reportTopic ?? null, beneficiaries, delegates };
 }
 
 // ---------- HCS ----------
@@ -91,7 +94,12 @@ function strip<T extends object>(msg: any): T { const { type, v, ...rest } = msg
 
 // ---------- Governor ----------
 
-export async function readProposal(governor: `0x${string}`, proposalId: string): Promise<Proposal | null> {
+/**
+ * Proposition décodée. Le MVP ne reconnaît qu'une action : transfer(bénéficiaire, montant) sur le jeton de
+ * trésorerie, vers un destinataire de `beneficiaries` si la liste existe. Sinon `asset: "unknown"`, et la règle
+ * attend une abstention (`unknown-action`). Même décodage que l'agent (apps/agent/src/adapters/governor.ts).
+ */
+export async function readProposal(governor: `0x${string}`, proposalId: string, beneficiaries: string[] | null = null): Promise<Proposal | null> {
   const topic0 = toEventSelector(governorAbi[1]);
   let path: string | null = `/contracts/${governor}/results/logs?order=desc&limit=100`;
   while (path) {
@@ -101,12 +109,14 @@ export async function readProposal(governor: `0x${string}`, proposalId: string):
       if (log.topics[0] !== topic0) continue;
       const { args } = decodeEventLog({ abi: governorAbi, eventName: "ProposalCreated", data: log.data, topics: log.topics });
       if (args.proposalId.toString() !== proposalId) continue;
-      const call = args.calldatas[0] ? decodeFunctionData({ abi: tokenAbi, data: args.calldatas[0] }) : null;
+      let call: ReturnType<typeof decodeFunctionData<typeof tokenAbi>> | null = null;
+      try { call = args.calldatas[0] ? decodeFunctionData({ abi: tokenAbi, data: args.calldatas[0] }) : null; } catch { call = null; }
+      const transfer = call?.functionName === "transfer" && args.targets.length === 1
+        && (!beneficiaries || beneficiaries.includes((call.args[0] as string).toLowerCase()));
       return {
         governor: governor.toLowerCase(), proposalId, snapshotSeconds: args.voteStart.toString(),
-        // Le MVP ne reconnaît qu'une action : transfer(bénéficiaire, montant) sur le jeton de trésorerie.
-        asset: call?.functionName === "transfer" && args.targets.length === 1 ? args.targets[0]!.toLowerCase() : "unknown",
-        allocation: call?.functionName === "transfer" ? (call.args[1] as bigint).toString() : "0",
+        asset: transfer ? args.targets[0]!.toLowerCase() : "unknown",
+        allocation: transfer ? (call!.args[1] as bigint).toString() : "0",
       };
     }
     path = page.links?.next ? page.links.next.replace(/^\/api\/v1/, "") : null;

@@ -28,7 +28,7 @@ export function startDelegates(config: AgentsConfig, options: AgentsOptions = {}
   const scheduler = createScheduler<DelegateConfig, CreatedProposal>(config.delegates, {
     now: () => Math.floor(Date.now() / 1000),
     name: (d) => d.name,
-    openBallots: (now) => openProposals(config.governor, now),
+    openBallots: (now) => openProposals(config.governor, now, config.beneficiaries?.map(a => a.toLowerCase())),
     state: (id) => proposalState(config.governor, id),
     vote: (d, proposal) => voteOn(config, d, proposal),
     log,

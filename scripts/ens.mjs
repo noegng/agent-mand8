@@ -31,6 +31,8 @@ const dns = (name) => toHex(packetToBytes(name));
 const calls = [
   encodeFunctionData({ abi, functionName: "setText", args: [dns(parent), "hedera-governor", d.governor] }),
   encodeFunctionData({ abi, functionName: "setText", args: [dns(parent), "hedera-report-topic", d.reportTopic] }),
+  // Destinataires autorisés des transferts de trésorerie : agents et vérificateur s'abstiennent pour tout autre.
+  encodeFunctionData({ abi, functionName: "setText", args: [dns(parent), "hedera-beneficiaries", d.secondHolder] }),
 ];
 for (const g of d.delegates) {
   const n = dns(normalize(g.ens));
