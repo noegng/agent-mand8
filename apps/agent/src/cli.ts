@@ -1,20 +1,25 @@
 // Test de fumée d'un délégué sur un scrutin réel (Hedera testnet), avec les adaptateurs de production.
 //
 //   cd apps/agent && npm ci
-//   node src/cli.ts <reserve|growth> <proposalId>
+//   node src/cli.ts <reserve|growth> <proposalId>             vote signé
+//   node src/cli.ts <reserve|growth> <proposalId> --dry-run   décision du modèle seulement, rien n'est signé
 //
+// Modèle : Claude si ANTHROPIC_API_KEY est définie (AM_MODEL, claude-haiku-5-5 par défaut), sinon règle seule.
 // Lit deployments/testnet.json (public) et state/testnet.json (clés de démo, hors git, fourni par Dev A).
 // Relancé sur le même scrutin, il doit répondre « already-voted » sans rien republier.
 
 import { readFileSync } from "node:fs";
-import { voteOn, type AgentsConfig } from "./delegate.ts";
+import { Wallet } from "ethers";
+import { gatherInput, voteOn, type AgentsConfig } from "./delegate.ts";
+import { modelFromEnv } from "./adapters/model.ts";
 import { proposalState, readProposal } from "./adapters/governor.ts";
 
 const HASHSCAN = "https://hashscan.io/testnet";
 const root = new URL("../../../", import.meta.url);
 const json = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
 
-const [name, proposalId] = process.argv.slice(2);
+const [name, proposalId, flag] = process.argv.slice(2);
+const dryRun = flag === "--dry-run";
 if (!name || !proposalId) {
   console.error("usage : node src/cli.ts <reserve|growth> <proposalId>");
   process.exit(2);
@@ -30,10 +35,19 @@ const config: AgentsConfig = {
   governor: deployment.governor,
   reportTopic: deployment.reportTopic,
   delegates: [{ name, accountId: account.id, privateKey: account.key, topic: entry.topic }],
+  model: modelFromEnv(),
 };
 
 const proposal = await readProposal(config.governor, proposalId);
 if (!proposal) throw new Error(`proposition introuvable sur le mirror : ${proposalId}`);
+
+if (dryRun) {
+  const delegate = config.delegates[0]!;
+  const input = await gatherInput(config, delegate, new Wallet(delegate.privateKey.startsWith("0x") ? delegate.privateKey : `0x${delegate.privateKey}`).address, proposal);
+  if (!input) throw new Error("aucun mandat en vigueur au snapshot");
+  console.log(JSON.stringify(await config.model!.decide(input), null, 2));
+  process.exit(0);
+}
 
 // Le Governor n'accepte le vote qu'une fois le scrutin ouvert (fin du délai de vote).
 for (let i = 0; ; i++) {
