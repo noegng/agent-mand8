@@ -20,7 +20,7 @@ Ordre = priorité. Une PR par tâche. Cocher ici en mergeant. Contrats entre les
 - [ ] A1. Vérificateur dans le navigateur : `apps/verifier/src/browser.ts` (`loadDirectory`, `loadVerdicts`, `loadMandates`), sans `Buffer` ni `node:crypto`. **Débloque B3.**
 - [x] A2. Back Railway `apps/backend` : `POST /api/ballots` (limité), `POST /api/delegation`, `GET /api/status`, démarrage des agents via `startDelegates` (B2). (#25)
 - [ ] A3. Preuves de la démo sur testnet : exemple divergent étiqueté (`smoke-vote.mjs --diverge`), puis redélégation et second scrutin (poids 100). Tout dans `docs/PROOF.md`.
-- [x] A4. Déploiement Railway (variables d'environnement, CORS vers Vercel). [ ] Reste : partie « architecture et preuves » du README.
+- [ ] A4. Déploiement Railway (variables d’environnement, CORS vers Vercel) : fait le 4 déc. Reste : partie « architecture et preuves » du README.
 
 **Dev B (Théo)**
 - [x] B1. Adaptateurs réels de `apps/agent` (#23) :
