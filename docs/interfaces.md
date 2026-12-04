@@ -78,3 +78,10 @@ Toutes les clés restent sur Railway. Le navigateur n'en voit aucune.
 `packages/types/src/index.ts` décrit les objets échangés. Pour le parcours principal, importer `packages/types/fixtures/local.json` comme LocalScenario. Toutes les adresses, références HCS et transactions de ce fichier sont fictives. Les deux délégués utilisent le même rapport, exprimé dans la même unité que l’allocation. L’exemple de reçu porte sur 60 et 40 voix. Le rapprochement se fait par Governor, identifiant de proposition et adresse du délégué.
 
 Proposition pour le snapshot en secondes : prendre le dernier mandat du délégué publié strictement avant le début de la seconde du snapshot. Un mandat publié pendant cette seconde sera éligible au scrutin suivant. Convention de snapshot, validité et authentification des rapports : figées ci-dessus (3 déc.). L’API du vérificateur reste à relire avec Dev B en début de build.
+
+## Destinataires autorisés (4 déc., revue de sécurité)
+Le nom parent ENS publie `hedera-beneficiaries` : les adresses EVM autorisées à recevoir un transfert de trésorerie, séparées par des virgules (démo : `secondHolder`). Un `transfer` vers une autre adresse est décodé `asset: "unknown"`, et la règle attend alors l'abstention `unknown-action`, quel que soit le montant.
+- Agents : `AgentsConfig.beneficiaries`, passé par le back depuis `deployments/testnet.json`.
+- Vérificateur : liste lue sur ENS. Si l'enregistrement est absent, aucun contrôle.
+Sans ce contrôle, n'importe qui pouvait proposer un transfert vers lui-même, et Croissance votait pour si le montant respectait son seuil.
+
