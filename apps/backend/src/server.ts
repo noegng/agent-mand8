@@ -9,13 +9,16 @@
 //   HEDERA_PRIVATE_KEY   clé de la détentrice : ouvre les scrutins et délègue (jamais envoyée au navigateur)
 //   AM_ACCOUNTS_JSON     comptes des délégués, même forme que state/testnet.json { accounts: { reserve, growth } }
 //                        (à défaut : le fichier state/testnet.json, pour un lancement local)
-//   AM_CORS_ORIGINS      origines autorisées, séparées par des virgules ; « *.vercel.app » accepte les préversions
+//   AM_CORS_ORIGINS      origines autorisées, séparées par des virgules. « * » vaut une suite de lettres, chiffres
+//                        ou tirets : https://agentic-markets-*.vercel.app accepte les préversions du projet
+//   ANTHROPIC_API_KEY, AM_MODEL   modèle des délégués (décision n°6) ; sans clé, règle seule
 //   AM_BALLOT_COOLDOWN_SECONDS (600), AM_ALLOCATION (30000), PORT (8080)
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import { Contract, Interface, JsonRpcProvider, Wallet } from "ethers";
 import { startDelegates } from "../../agent/src/main.ts";
+import { modelFromEnv } from "../../agent/src/adapters/model.ts";
 
 const ROOT = new URL("../../../", import.meta.url);
 const MIRROR = process.env.AM_MIRROR ?? "https://testnet.mirrornode.hedera.com/api/v1";
@@ -52,6 +55,9 @@ const agents = startDelegates({
   // Seul bénéficiaire prévu par la démo (publié aussi sur ENS, `hedera-beneficiaries`) : un transfert de la
   // trésorerie vers une autre adresse vaut abstention, même si son montant respecte le mandat.
   beneficiaries: [deployment.secondHolder],
+  // Décision n°6 : Claude (AM_MODEL, claude-haiku-5-5) si ANTHROPIC_API_KEY est définie, sinon règle seule.
+  // La règle chiffrée reste le garde-fou avant signature, et sert de repli si l'API échoue.
+  model: modelFromEnv(),
   delegates: deployment.delegates.map(d => {
     const a = accounts[d.name];
     if (!a?.key) throw new Error(`clé du délégué ${d.name} absente`);
@@ -85,9 +91,10 @@ async function hbarBalance(): Promise<number | null> {
 }
 
 // ---------- HTTP ----------
+// Motif d'origine : « * » couvre [a-z0-9-]* (jamais un point ni « / »), le reste est littéral.
+const PATTERNS = ORIGINS.map(o => new RegExp("^" + o.split("*").map(p => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[a-z0-9-]*") + "$"));
 function allowed(origin: string | undefined): string | null {
-  if (!origin) return null;
-  return ORIGINS.some(o => o === origin || (o.startsWith("*.") && new URL(origin).hostname.endsWith(o.slice(1)))) ? origin : null;
+  return origin && PATTERNS.some(p => p.test(origin)) ? origin : null;
 }
 
 function send(req: IncomingMessage, res: ServerResponse, status: number, body?: unknown) {
@@ -143,7 +150,7 @@ const server = createServer(async (req, res) => {
     return send(req, res, 500, { error: "échec de la transaction, réessayer" });
   }
 });
-server.listen(PORT, () => console.log(`[backend] http://localhost:${PORT}, CORS : ${ORIGINS.join(", ")}`));
+server.listen(PORT, () => console.log(`[backend] http://localhost:${PORT}, CORS : ${ORIGINS.join(", ")}, modèle : ${process.env.ANTHROPIC_API_KEY ? process.env.AM_MODEL || "claude-haiku-5-5" : "règle seule"}`));
 
 // Railway envoie SIGTERM au redéploiement : on laisse les agents finir leur passage.
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
