@@ -41,3 +41,7 @@ Chaque transaction réelle de la démo : quoi, lien HashScan, date. Le jury vér
 | 2026-12-03 | Back (A2), lancé en local : `POST /api/ballots` ouvre un scrutin | https://hashscan.io/testnet/transaction/0xfdce4859dd5b8f24969f867e0b57356b9867bcddb5f1f21235085fd5317ce37a |
 | 2026-12-03 | Back (A2) : les agents de `startDelegates` votent seuls. Croissance pour avec 100 voix (fidèle) | https://hashscan.io/testnet/transaction/0x3fbd06f2ed4bcba1698dbcb055eb396323a5143f2c3291aabcbcdbbc7824ea82 |
 | 2026-12-03 | Back (A2) : Réserve contre avec 0 voix (fidèle) | https://hashscan.io/testnet/transaction/0x5d778eb0bf4af7d0617978799f521e5d489b31fb35ec304ae0ac7da347042fa0 |
+| 2026-12-04 | Back en ligne sur Railway : `POST /api/delegation {"to":"reserve"}` remet les 60 voix sur Réserve | https://hashscan.io/testnet/transaction/0x495be1276c4e6b80fc3517c00fe54d4c95592d29f6debd404b35cb9ac02d02da |
+| 2026-12-04 | Back en ligne sur Railway : `POST /api/ballots` ouvre un scrutin | https://hashscan.io/testnet/transaction/0x8d10b2bf06d22f7046d1aae88af0d1ef0acad96546bb2f25a9b85ca7111bc78c |
+| 2026-12-04 | Agents hébergés sur Railway : Réserve contre avec 60 voix (fidèle) | https://hashscan.io/testnet/transaction/0xdf9e536ae257a6995623624ffc6f67429e06f7265ba27221b097fcfc9a7325df |
+| 2026-12-04 | Agents hébergés sur Railway : Croissance pour avec 40 voix (fidèle) | https://hashscan.io/testnet/transaction/0xbb8ee937165623870a40dcedcee44aeab5d7f18c80541e821a8cc9bfc3c8a832 |

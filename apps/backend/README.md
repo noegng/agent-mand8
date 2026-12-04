@@ -21,5 +21,6 @@ En local, les clés des délégués sont lues dans `state/testnet.json`.
   - `HEDERA_PRIVATE_KEY` : la clé de la détentrice, vérifiée contre `deployments/testnet.json` ;
   - `AM_ACCOUNTS_JSON` : le contenu de `state/testnet.dev-b.json` (comptes des délégués) ;
   - `AM_CORS_ORIGINS` : le domaine Vercel de production, puis le suffixe des préversions, par exemple `https://<projet>.vercel.app,*-<équipe>.vercel.app`. Éviter `*.vercel.app` seul, qui autorise n'importe quel site Vercel.
+- Déployé : `https://backend-production-242101ba.up.railway.app` (projet Railway `agentic-markets`, service `backend`), par `railway up -s backend` depuis la racine du repo, pas à chaque merge.
 - Les clés ne quittent jamais le back : le navigateur n'en voit aucune et les journaux n'en écrivent aucune.
 - Au redéploiement, Railway envoie SIGTERM : les agents terminent leur passage, puis le processus s'arrête.

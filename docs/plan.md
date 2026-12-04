@@ -18,9 +18,9 @@ Ordre = priorité. Une PR par tâche. Cocher ici en mergeant. Contrats entre les
 
 **Dev A (Noé)**
 - [ ] A1. Vérificateur dans le navigateur : `apps/verifier/src/browser.ts` (`loadDirectory`, `loadVerdicts`, `loadMandates`), sans `Buffer` ni `node:crypto`. **Débloque B3.**
-- [ ] A2. Back Railway `apps/backend` : `POST /api/ballots` (limité), `POST /api/delegation`, `GET /api/status`, démarrage des agents via `startDelegates` (B2).
+- [x] A2. Back Railway `apps/backend` : `POST /api/ballots` (limité), `POST /api/delegation`, `GET /api/status`, démarrage des agents via `startDelegates` (B2). (#25)
 - [ ] A3. Preuves de la démo sur testnet : exemple divergent étiqueté (`smoke-vote.mjs --diverge`), puis redélégation et second scrutin (poids 100). Tout dans `docs/PROOF.md`.
-- [ ] A4. Déploiement Railway (variables d'environnement, CORS vers Vercel). Partie « architecture et preuves » du README.
+- [x] A4. Déploiement Railway (variables d'environnement, CORS vers Vercel). [ ] Reste : partie « architecture et preuves » du README.
 
 **Dev B (Théo)**
 - [x] B1. Adaptateurs réels de `apps/agent` (#23) :
@@ -63,3 +63,4 @@ Ordre = priorité. Une PR par tâche. Cocher ici en mergeant. Contrats entre les
 - Reste : B3 (web branché sur `loadVerdicts` et `loadMandates`, boutons vers le back Railway, dont l'URL est attendue) ; adaptateur LLM une fois le fournisseur choisi (`decisions.md` #6) ; x402 (option).
 - Lancer : `npm test` (racine) ; `cd apps/web && npm i && npm run dev`.
 ### Dev C
+- 4 déc. (Dev A) — A2 (#25) et A4 en ligne : **back Railway `https://backend-production-242101ba.up.railway.app`**. Pour B3 : `NEXT_PUBLIC_BACKEND_URL` = cette URL, à poser dans Vercel. CORS ouvert à `https://agentic-markets-ten.vercel.app` et à `http://localhost:3000`. Donne-moi le motif d'URL de tes préversions si tu veux les tester contre le back. Routes conformes à `interfaces.md` ; `POST /api/delegation` renvoie aussi `to`, `GET /api/status` aussi `governor`. Le bouton « ouvrir un scrutin » doit afficher `retryAfterSeconds` sur un `429`. Les agents tournent sur Railway : ne lance plus `startDelegates` en local en même temps (risque de conflit de nonce). Pour tester un délégué seul, préviens-moi d'abord. Prouvé : un scrutin ouvert par l'API publique est voté par les deux agents hébergés, Réserve contre avec 60 voix et Croissance pour avec 40, verdicts fidèles (`docs/PROOF.md`). La détentrice délègue de nouveau à Réserve (état de départ de la démo). Railway déploie par la CLI, pas à chaque merge : demande-moi un redéploiement si `apps/agent` change.
