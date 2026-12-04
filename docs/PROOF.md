@@ -38,3 +38,6 @@ Chaque transaction réelle de la démo : quoi, lien HashScan, date. Le jury vér
 | 2026-12-03 | Scrutin 3 (après redélégation) : proposition | https://hashscan.io/testnet/transaction/0x0bcf62d91f197c391472edf7bd12e030b4a4845d80235d0dec233b91cdffb29b |
 | 2026-12-03 | Scrutin 3 : Croissance vote pour avec **100 voix**. Verdict : fidèle | https://hashscan.io/testnet/transaction/0xe9511ecf8f0203b6e1afc50b4f346c38dbfc19f9694012e9a8ed476d7455a2db |
 | 2026-12-03 | Scrutin 3 : Réserve vote contre avec **0 voix**. Verdict : fidèle | https://hashscan.io/testnet/transaction/0xd4c1dd22b51683a196e596b84e35883589d48671c44d0bd3f7c97c13725b5348 |
+| 2026-12-03 | Back (A2), lancé en local : `POST /api/ballots` ouvre un scrutin | https://hashscan.io/testnet/transaction/0xfdce4859dd5b8f24969f867e0b57356b9867bcddb5f1f21235085fd5317ce37a |
+| 2026-12-03 | Back (A2) : les agents de `startDelegates` votent seuls. Croissance pour avec 100 voix (fidèle) | https://hashscan.io/testnet/transaction/0x3fbd06f2ed4bcba1698dbcb055eb396323a5143f2c3291aabcbcdbbc7824ea82 |
+| 2026-12-03 | Back (A2) : Réserve contre avec 0 voix (fidèle) | https://hashscan.io/testnet/transaction/0x5d778eb0bf4af7d0617978799f521e5d489b31fb35ec304ae0ac7da347042fa0 |
