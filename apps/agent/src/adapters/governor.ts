@@ -30,13 +30,19 @@ export function governorContract(address: string, runner: ContractRunner = provi
 
 export type CreatedProposal = Proposal & { voteEnd: string; description: string };
 
-function toProposal(governor: string, log: { topics: string[]; data: string }): CreatedProposal | null {
+/**
+ * Destinataires autorisés d'un transfert (`beneficiaries`, en minuscules). Un transfert vers une autre adresse
+ * est une action inconnue : la règle s'abstient (`unknown-action`). Sans liste, aucun contrôle (test de fumée).
+ * Même contrôle dans le vérificateur, qui lit la liste sur ENS (`hedera-beneficiaries`).
+ */
+function toProposal(governor: string, log: { topics: string[]; data: string }, beneficiaries?: string[]): CreatedProposal | null {
   const parsed = governorInterface.parseLog(log);
   if (parsed?.name !== "ProposalCreated") return null;
   const { proposalId, targets, calldatas, voteStart, voteEnd, description } = parsed.args;
   let call: ReturnType<typeof tokenInterface.parseTransaction> = null;
   try { call = calldatas[0] ? tokenInterface.parseTransaction({ data: calldatas[0] }) : null; } catch { call = null; }
-  const transfer = call?.name === "transfer";
+  const transfer = call?.name === "transfer"
+    && (!beneficiaries || beneficiaries.includes(String(call.args[0]).toLowerCase()));
   return {
     governor: governor.toLowerCase(),
     proposalId: proposalId.toString(),
@@ -52,16 +58,16 @@ function toProposal(governor: string, log: { topics: string[]; data: string }): 
 const PROPOSAL_CREATED = governorInterface.getEvent("ProposalCreated")!.topicHash;
 
 /** Propositions créées sur ce Governor, de la plus récente à la plus ancienne. */
-export async function* proposals(governor: string): AsyncGenerator<CreatedProposal> {
+export async function* proposals(governor: string, beneficiaries?: string[]): AsyncGenerator<CreatedProposal> {
   for await (const log of contractLogs(governor)) {
     if (log.topics[0] !== PROPOSAL_CREATED) continue;
-    const proposal = toProposal(governor, log);
+    const proposal = toProposal(governor, log, beneficiaries);
     if (proposal) yield proposal;
   }
 }
 
-export async function readProposal(governor: string, proposalId: string): Promise<CreatedProposal | null> {
-  for await (const p of proposals(governor)) if (p.proposalId === proposalId) return p;
+export async function readProposal(governor: string, proposalId: string, beneficiaries?: string[]): Promise<CreatedProposal | null> {
+  for await (const p of proposals(governor, beneficiaries)) if (p.proposalId === proposalId) return p;
   return null;
 }
 
@@ -73,9 +79,9 @@ export async function proposalState(governor: string, proposalId: string): Promi
  * Scrutins dont la fenêtre de vote n'est pas finie. Les logs arrivent du plus récent au plus ancien et
  * la durée de vote est fixe : on s'arrête au premier scrutin clos, sans parcourir tout l'historique.
  */
-export async function openProposals(governor: string, nowSeconds: number): Promise<CreatedProposal[]> {
+export async function openProposals(governor: string, nowSeconds: number, beneficiaries?: string[]): Promise<CreatedProposal[]> {
   const open: CreatedProposal[] = [];
-  for await (const p of proposals(governor)) {
+  for await (const p of proposals(governor, beneficiaries)) {
     if (BigInt(p.voteEnd) <= BigInt(nowSeconds)) break;
     open.push(p);
   }

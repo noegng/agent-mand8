@@ -49,6 +49,9 @@ const token = new Contract(deployment.token, ["function delegate(address)", "fun
 const agents = startDelegates({
   governor: deployment.governor,
   reportTopic: deployment.reportTopic,
+  // Seul bénéficiaire prévu par la démo (publié aussi sur ENS, `hedera-beneficiaries`) : un transfert de la
+  // trésorerie vers une autre adresse vaut abstention, même si son montant respecte le mandat.
+  beneficiaries: [deployment.secondHolder],
   delegates: deployment.delegates.map(d => {
     const a = accounts[d.name];
     if (!a?.key) throw new Error(`clé du délégué ${d.name} absente`);

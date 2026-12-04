@@ -11,7 +11,11 @@ import type { CreatedProposal } from "./adapters/governor.ts";
 
 /** Contrat docs/interfaces.md, « Agents (Dev B → back) ». */
 export type DelegateConfig = { name: string; accountId: string; privateKey: string; topic: string };
-export type AgentsConfig = { governor: string; reportTopic: string; delegates: DelegateConfig[]; model?: Model };
+export type AgentsConfig = {
+  governor: string; reportTopic: string; delegates: DelegateConfig[]; model?: Model;
+  /** Destinataires autorisés des transferts (adresses EVM). Hors liste : abstention `unknown-action`. */
+  beneficiaries?: string[];
+};
 
 export type DelegateResult = Outcome | { status: "no-mandate"; delegate: string };
 

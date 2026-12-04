@@ -26,7 +26,9 @@ export function expectedVote(
   report: TreasuryReport | null,
 ): Decision {
   // Ordre des abstentions : du plus structurel au plus factuel, pour une clause stable.
-  if (proposal == null) {
+  // « unknown » : le décodage n'a pas reconnu l'action prévue (autre fonction, plusieurs cibles, ou
+  // transfert vers un destinataire hors de la liste publiée sur ENS, `hedera-beneficiaries`).
+  if (proposal == null || proposal.asset === "unknown") {
     return abstain("unknown-action", "action de la proposition non reconnue");
   }
   if (report == null) {

@@ -30,9 +30,10 @@ const config: AgentsConfig = {
   governor: deployment.governor,
   reportTopic: deployment.reportTopic,
   delegates: [{ name, accountId: account.id, privateKey: account.key, topic: entry.topic }],
+  beneficiaries: [deployment.secondHolder],
 };
 
-const proposal = await readProposal(config.governor, proposalId);
+const proposal = await readProposal(config.governor, proposalId, config.beneficiaries);
 if (!proposal) throw new Error(`proposition introuvable sur le mirror : ${proposalId}`);
 
 // Le Governor n'accepte le vote qu'une fois le scrutin ouvert (fin du délai de vote).
