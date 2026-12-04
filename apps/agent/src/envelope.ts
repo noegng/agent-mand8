@@ -13,7 +13,7 @@ const encoder = new TextEncoder();
 const bytes = (s: string) => encoder.encode(s).length;
 
 /** Plus long préfixe (en caractères entiers) qui, suivi de « … », tient dans la limite. */
-function truncate(explanation: string): string {
+export function fitExplanation(explanation: string): string {
   if (bytes(explanation) <= EXPLANATION_MAX_BYTES) return explanation;
   let out = "";
   for (const char of explanation) {
@@ -25,5 +25,5 @@ function truncate(explanation: string): string {
 
 /** Enveloppe JSON de la justification, explication tronquée si besoin. */
 export function rationaleMessage(draft: Omit<VoteRationale, "published">): string {
-  return JSON.stringify({ type: "rationale", v: 1, ...draft, explanation: truncate(draft.explanation) });
+  return JSON.stringify({ type: "rationale", v: 1, ...draft, explanation: fitExplanation(draft.explanation) });
 }
