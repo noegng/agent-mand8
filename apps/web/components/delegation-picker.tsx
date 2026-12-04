@@ -1,9 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import * as Select from '@/components/ui/select';
-import * as Button from '@/components/ui/button';
-import * as Label from '@/components/ui/label';
+import { cn } from '@/utils/cn';
 import { RiLoader4Line } from '@remixicon/react';
 import { BACKEND_URL, currentDelegate, delegateTo, HASHSCAN_TX } from '@/lib/backend';
 
@@ -43,47 +41,67 @@ export function DelegationPicker({ delegates }: { delegates: DelegateOption[] })
   }
 
   return (
-    <div className='flex flex-col gap-3'>
-      <Label.Root htmlFor='delegate'>Delegate carrying the demo holder’s votes</Label.Root>
-      <div className='flex flex-wrap items-center gap-3'>
-        <div className='w-80'>
-          <Select.Root value={selected} onValueChange={setChoice}>
-            <Select.Trigger id='delegate'>
-              <Select.Value placeholder={current === null ? 'Reading the chain…' : 'Choose a delegate'} />
-            </Select.Trigger>
-            <Select.Content>
-              {delegates.map((d) => (
-                <Select.Item key={d.key} value={d.key}>
-                  {d.name}: minimum reserve of {d.minimumMonths} months
-                </Select.Item>
-              ))}
-            </Select.Content>
-          </Select.Root>
-        </div>
+    <div className='flex flex-col gap-5'>
+      <fieldset className='grid gap-3 sm:grid-cols-2' disabled={sending.status === 'sending'}>
+        <legend className='sr-only'>Delegate carrying the demo holder’s votes</legend>
+        {delegates.map((d) => {
+          const isCurrent = d.key === currentOption?.key;
+          const isSelected = d.key === selected;
+          return (
+            <label
+              key={d.key}
+              className={cn(
+                'flex cursor-pointer flex-col gap-3 rounded-xl border bg-panel p-5 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-ink',
+                isSelected ? 'border-ink' : 'border-line hover:border-hair',
+              )}
+            >
+              <input type='radio' name='delegate' value={d.key} checked={isSelected} onChange={() => setChoice(d.key)} className='sr-only' />
+              <span className='flex items-center justify-between gap-3'>
+                <span className='flex items-center gap-3'>
+                  <span aria-hidden className={cn('grid size-5 place-items-center rounded-full border', isSelected ? 'border-ink' : 'border-hair')}>
+                    {isSelected && <span className='size-2.5 rounded-full bg-ink' />}
+                  </span>
+                  <span className='font-semibold text-ink'>{d.name}</span>
+                </span>
+                {isCurrent && <span className='rounded-full border border-steel/50 px-2.5 py-0.5 text-[12px] text-steel'>Current delegate</span>}
+              </span>
+              <span className='text-[14px] text-steel'>
+                Keeps at least <b className='font-mono font-medium text-ink'>{d.minimumMonths}</b> months of reserve after any commitment
+              </span>
+            </label>
+          );
+        })}
+      </fieldset>
+      <div className='flex flex-wrap items-center gap-4'>
         {BACKEND_URL && (
-          <Button.Root variant='primary' mode='filled' size='small' disabled={!changed || sending.status === 'sending'} onClick={submit}>
-            {sending.status === 'sending' && <Button.Icon as={RiLoader4Line} className='animate-spin' />}
-            {sending.status === 'sending' ? 'Transaction in progress…' : 'Change delegate'}
-          </Button.Root>
+          <button
+            type='button'
+            disabled={!changed || sending.status === 'sending'}
+            onClick={submit}
+            className='inline-flex h-11 items-center gap-2 rounded-md bg-ink px-5 font-semibold text-ground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-panel-2 disabled:text-steel'
+          >
+            {sending.status === 'sending' && <RiLoader4Line className='size-4 animate-spin' aria-hidden />}
+            {sending.status === 'sending' ? 'Transaction in progress…' : changed ? `Delegate to ${delegates.find((d) => d.key === selected)?.name}` : 'Change delegate'}
+          </button>
         )}
+        <p className='max-w-xl text-[14px] text-steel' role='status'>
+          {sending.status === 'done' ? (
+            <>
+              Votes delegated to {sending.name} (
+              <a className='underline' href={HASHSCAN_TX(sending.tx)} target='_blank' rel='noreferrer'>
+                confirmed transaction
+              </a>
+              ). Takes effect at the next snapshot: the current ballot keeps its weights, the next one follows this choice.
+            </>
+          ) : sending.status === 'refused' ? (
+            sending.message
+          ) : current === null ? (
+            'Reading the current delegate on chain…'
+          ) : (
+            'A change takes effect at the next snapshot; the current ballot keeps its weights.'
+          )}
+        </p>
       </div>
-      <p className='text-paragraph-sm text-text-sub-600' role='status'>
-        {sending.status === 'done' ? (
-          <>
-            Votes delegated to {sending.name} (
-            <a className='underline underline-offset-2' href={HASHSCAN_TX(sending.tx)} target='_blank' rel='noreferrer'>
-              confirmed transaction
-            </a>
-            ). Takes effect at the next snapshot: the current ballot keeps its weights, the next one follows this choice.
-          </>
-        ) : sending.status === 'refused' ? (
-          sending.message
-        ) : currentOption ? (
-          `Currently: ${currentOption.name}. A change takes effect at the next ballot; the current ballot keeps the snapshot weights.`
-        ) : (
-          'The current ballot keeps the snapshot weights. A change takes effect at the next ballot.'
-        )}
-      </p>
     </div>
   );
 }

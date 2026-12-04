@@ -1,98 +1,176 @@
-// Rendering of one ballot ("Mandates", "Treasury proposal", "Vote" and "Verification" screens of docs/demo-flow.md).
+// Rendering of one ballot: the delegate rows under the ring, and the mandates and proposal it was judged on
+// ("Mandates", "Treasury proposal", "Vote" and "Verification" screens of docs/demo-flow.md).
 // Does not know whether the data is live or local: see lib/ballot.ts.
-import * as Badge from '@/components/ui/badge';
-import * as StatusBadge from '@/components/ui/status-badge';
-import * as Divider from '@/components/ui/divider';
-import * as Table from '@/components/ui/table';
 import { clauseLabel, fromSeconds, missingLabel, type Verdict, type Vote } from '@/lib/scenario';
 import { remainingMonths, type BallotView } from '@/lib/ballot';
-import { RiCheckboxCircleFill, RiErrorWarningFill, RiExternalLinkLine, RiTimeFill } from '@remixicon/react';
+import { fmtWeight, Swatch } from '@/components/calorimeter';
+import { cn } from '@/utils/cn';
+import { RiArrowRightLine, RiCheckLine, RiErrorWarningLine, RiExternalLinkLine, RiTimeLine } from '@remixicon/react';
 
 const HASHSCAN = 'https://hashscan.io/testnet';
 const voteLabel: Record<Vote, string> = { for: 'For', against: 'Against', abstain: 'Abstain' };
 
-const verdictUi: Record<Verdict['status'], { label: string; status: 'completed' | 'failed' | 'pending'; Icon: typeof RiTimeFill }> = {
-  faithful: { label: 'Faithful to mandate', status: 'completed', Icon: RiCheckboxCircleFill },
-  divergent: { label: 'Divergent', status: 'failed', Icon: RiErrorWarningFill },
-  pending: { label: 'Verification pending', status: 'pending', Icon: RiTimeFill },
-};
-
 const fmt = (amount: string) => new Intl.NumberFormat('en-US').format(BigInt(amount));
 const day = (seconds: string) =>
   fromSeconds(seconds).toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' });
-const short = (id: string) => (id.length > 14 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id);
-const card = 'rounded-20 bg-bg-white-0 p-5 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200';
-const link = 'inline-flex items-center gap-0.5 underline decoration-stroke-sub-300 underline-offset-2 hover:text-text-strong-950';
+export const short = (id: string) => (id.length > 14 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id);
 
-function External({ href, children }: { href: string; children: React.ReactNode }) {
+export function External({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
   return (
-    <a className={link} href={href} target='_blank' rel='noreferrer'>
+    <a className={cn('inline-flex items-center gap-1 underline decoration-hair hover:text-ink hover:decoration-steel', className)} href={href} target='_blank' rel='noreferrer'>
       {children}
-      <RiExternalLinkLine className='size-3' aria-hidden />
+      <RiExternalLinkLine className='size-3.5 shrink-0' aria-hidden />
     </a>
   );
 }
 
-export function BallotSections({ view }: { view: BallotView }) {
+export function VerdictChip({ status }: { status: Verdict['status'] }) {
+  const ui = {
+    faithful: { label: 'Faithful to mandate', Icon: RiCheckLine, cls: 'border-steel/60 text-ink' },
+    divergent: { label: 'Divergent', Icon: RiErrorWarningLine, cls: 'border-ink bg-ink text-ground' },
+    pending: { label: 'Verification pending', Icon: RiTimeLine, cls: 'border-dashed border-steel/60 text-steel' },
+  }[status];
+  return (
+    <span className={cn('inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap', ui.cls)}>
+      <ui.Icon className='size-4' aria-hidden />
+      {ui.label}
+    </span>
+  );
+}
+
+/** One row per delegate under the ring: mandate, expected vote, recorded vote, verdict, receipt. */
+export function DelegateRows({ view }: { view: BallotView }) {
+  const live = view.source === 'live';
+  const months = remainingMonths(view);
+  return (
+    <ul className='flex flex-col gap-2'>
+      {view.rows.map(({ verdict, name, injected }, i) => {
+        const mandate = view.mandates.find((m) => m.name === name);
+        if (verdict.status === 'pending') {
+          return (
+            <li key={i} className='flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-dashed border-line bg-panel-2/60 px-4 py-3'>
+              <Swatch side='abstain' className='opacity-50' />
+              <span className='min-w-28 font-medium text-ink'>{name}</span>
+              <span className='flex-1 text-[13px] text-steel'>
+                Missing evidence: {verdict.missing.map((m) => missingLabel[m]).join(', ')}
+              </span>
+              <VerdictChip status='pending' />
+            </li>
+          );
+        }
+        const tx = verdict.recorded.transactionHash;
+        return (
+          <li
+            key={i}
+            className={cn(
+              'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-lg border bg-panel-2 px-4 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]',
+              verdict.status === 'divergent' ? 'border-ink/70' : 'border-line',
+            )}
+          >
+            <Swatch side={verdict.recorded.vote} className='size-4 rounded-full' />
+            <div className='flex min-w-0 flex-col'>
+              <span className='flex flex-wrap items-center gap-x-2 font-semibold text-ink'>
+                {name}
+                {injected && <span className='rounded border border-steel/50 px-1.5 text-[11px] font-medium tracking-wide text-steel'>Injected example</span>}
+              </span>
+              {mandate?.ens && <span className='truncate font-mono text-[12px] text-steel'>{mandate.ens}</span>}
+            </div>
+            <span className='text-right whitespace-nowrap'>
+              <span className='text-[13px] text-steel'>voted </span>
+              <b className='font-semibold text-ink'>{voteLabel[verdict.recorded.vote]}</b>
+              <span className='ml-2 font-mono text-ink'>{fmtWeight(BigInt(verdict.recorded.weight))}</span>
+            </span>
+            <div className='col-span-3 sm:col-span-1'>
+              <VerdictChip status={verdict.status} />
+            </div>
+            <div className='col-span-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line pt-2 text-[13px] text-steel sm:col-span-4'>
+              <span className='flex flex-wrap items-center gap-x-2'>
+                <span>
+                  {mandate?.mandate ? `Mandate: min ${mandate.mandate.minimumMonths} months of reserve` : 'No mandate'}
+                  {months && ` · ${months} left`}
+                </span>
+                <RiArrowRightLine className='size-4 text-hair' aria-hidden />
+                <span>
+                  expected <b className='font-semibold text-ink'>{voteLabel[verdict.expected]}</b> ({clauseLabel[verdict.clause]})
+                </span>
+              </span>
+              <span className='font-mono text-[12px]'>
+                {live ? <External href={`${HASHSCAN}/transaction/${tx}`}>receipt {tx.slice(0, 10)}…</External> : `receipt ${tx.slice(0, 10)}… (local)`}
+              </span>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** What the verdicts were computed from: the mandates in force at the snapshot, and the proposal with its report. */
+export function BallotDetails({ view }: { view: BallotView }) {
   const live = view.source === 'live';
   const { proposal, report } = view;
   const months = remainingMonths(view);
+  const facts: [string, string][] = [
+    ['Commitment', `${fmt(proposal.allocation)} tokens`],
+    ['Treasury', report ? `${fmt(report.treasury)} tokens` : '—'],
+    ['Monthly spending', report ? `${fmt(report.monthlyCosts)} tokens` : '—'],
+    ['Reserve left after it', months ? `${months} months` : '—'],
+  ];
 
   return (
-    <>
-      <section className='flex flex-col gap-4'>
-        <h2 className='text-label-lg text-text-strong-950'>Mandates in force at the snapshot</h2>
-        <div className='grid gap-4 sm:grid-cols-2'>
+    <div className='grid gap-6 lg:grid-cols-[1fr_1.15fr]'>
+      <div className='flex flex-col gap-4'>
+        <h3 className='text-[15px] font-semibold text-ink'>Mandates in force at the snapshot</h3>
+        <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2'>
           {view.mandates.map(({ delegate, name, ens, mandate }) => (
-            <div key={delegate} className={card}>
-              <div className='flex items-center justify-between gap-2'>
-                <div className='flex flex-col'>
-                  <span className='text-label-md text-text-strong-950'>{name}</span>
-                  {ens && <span className='text-paragraph-xs text-text-sub-600'>{ens}</span>}
+            <div key={delegate} className='flex flex-col gap-3 rounded-xl border border-line bg-panel p-5'>
+              <div className='flex items-start justify-between gap-3'>
+                <div className='flex min-w-0 flex-col'>
+                  <span className='font-semibold text-ink'>{name}</span>
+                  {ens && <span className='truncate font-mono text-[12px] text-steel'>{ens}</span>}
                 </div>
-                {mandate && <Badge.Root variant='lighter' color='gray' size='small'>mandate v{mandate.version}</Badge.Root>}
+                {mandate && <span className='rounded-full border border-line px-2.5 py-0.5 font-mono text-[12px] text-steel'>v{mandate.version}</span>}
               </div>
               {mandate ? (
                 <>
-                  <p className='mt-3 text-title-h5 text-text-strong-950'>{mandate.minimumMonths} months</p>
-                  <p className='text-paragraph-sm text-text-sub-600'>of spending kept in reserve after any commitment</p>
-                  <Divider.Root className='my-4' />
-                  <p className='text-paragraph-xs text-text-soft-400'>
-                    Missing evidence or a report older than 30 days: reasoned abstention. Published on HCS{' '}
+                  <p className='flex items-baseline gap-2'>
+                    <span className='font-mono text-[34px] leading-none text-ink'>{mandate.minimumMonths}</span>
+                    <span className='text-ink'>months of reserve</span>
+                  </p>
+                  <p className='text-[13px] leading-relaxed text-steel'>
+                    kept after any commitment. Missing evidence or a report older than 30 days: reasoned abstention.
+                  </p>
+                  <p className='border-t border-line pt-3 font-mono text-[12px] text-steel'>
+                    HCS{' '}
                     {live ? (
                       <External href={`${HASHSCAN}/topic/${mandate.published.topicId}`}>{mandate.published.topicId}</External>
                     ) : (
                       mandate.published.topicId
-                    )}
-                    , message #{mandate.published.sequence}.
+                    )}{' '}
+                    · message #{mandate.published.sequence}
                   </p>
                 </>
               ) : (
-                <p className='mt-3 text-paragraph-sm text-text-sub-600'>No mandate published before the snapshot: abstention expected.</p>
+                <p className='text-[13px] text-steel'>No mandate published before the snapshot: abstention expected.</p>
               )}
             </div>
           ))}
         </div>
-      </section>
+      </div>
 
-      <section className='flex flex-col gap-4'>
-        <h2 className='text-label-lg text-text-strong-950'>Proposal #{short(proposal.proposalId)}</h2>
-        <div className={card}>
-          <p className='text-label-md text-text-strong-950'>Commit {fmt(proposal.allocation)} tokens from the treasury</p>
-          <dl className='mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4'>
-            {[
-              ['Commitment', `${fmt(proposal.allocation)} tokens`],
-              ['Treasury', report ? `${fmt(report.treasury)} tokens` : '—'],
-              ['Monthly spending', report ? `${fmt(report.monthlyCosts)} tokens` : '—'],
-              ['Remaining reserve', months ? `${months} months` : '—'],
-            ].map(([k, v]) => (
-              <div key={k}>
-                <dt className='text-paragraph-xs text-text-sub-600'>{k}</dt>
-                <dd className='text-label-md text-text-strong-950'>{v}</dd>
+      <div className='flex flex-col gap-4'>
+        <h3 className='text-[15px] font-semibold text-ink'>Proposal #{short(proposal.proposalId)}</h3>
+        <div className='flex flex-col gap-5 rounded-xl border border-line bg-panel p-5'>
+          <p className='text-[17px] text-ink'>Commit {fmt(proposal.allocation)} tokens from the treasury</p>
+          <dl className='grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4'>
+            {facts.map(([k, v]) => (
+              <div key={k} className='flex flex-col gap-1 bg-panel-2 px-4 py-3'>
+                <dt className='text-[12px] text-steel'>{k}</dt>
+                <dd className='font-mono text-[15px] text-ink'>{v}</dd>
               </div>
             ))}
           </dl>
-          <p className='mt-4 text-paragraph-xs text-text-soft-400'>
+          <p className='text-[13px] leading-relaxed text-steel'>
             {report ? (
               <>
                 Source:{' '}
@@ -101,7 +179,7 @@ export function BallotSections({ view }: { view: BallotView }) {
                 ) : (
                   report.source
                 )}{' '}
-                ({report.id}), report of {day(report.asOf)}.{' '}
+                (<span className='font-mono'>{report.id}</span>), report of {day(report.asOf)}.{' '}
               </>
             ) : (
               'No report cited yet. '
@@ -109,64 +187,7 @@ export function BallotSections({ view }: { view: BallotView }) {
             Snapshot on {day(proposal.snapshotSeconds)}.
           </p>
         </div>
-      </section>
-
-      <section className='flex flex-col gap-4'>
-        <h2 className='text-label-lg text-text-strong-950'>Votes and verification</h2>
-        <Table.Root>
-          <Table.Header>
-            <Table.Row>
-              <Table.Head>Delegate</Table.Head>
-              <Table.Head>Vote</Table.Head>
-              <Table.Head>Weight</Table.Head>
-              <Table.Head>Expected (clause)</Table.Head>
-              <Table.Head>Verdict</Table.Head>
-            </Table.Row>
-          </Table.Header>
-          <Table.Body>
-            {view.rows.map(({ verdict, name, injected }, i) => {
-              const ui = verdictUi[verdict.status];
-              const badge = (
-                <StatusBadge.Root status={ui.status} variant='light'>
-                  <StatusBadge.Icon as={ui.Icon} />
-                  {ui.label}
-                </StatusBadge.Root>
-              );
-              if (verdict.status === 'pending') {
-                return (
-                  <Table.Row key={i}>
-                    <Table.Cell>
-                      <span className='text-label-sm text-text-strong-950'>{name}</span>
-                    </Table.Cell>
-                    <Table.Cell colSpan={3}>Missing evidence: {verdict.missing.map((m) => missingLabel[m]).join(', ')}</Table.Cell>
-                    <Table.Cell>{badge}</Table.Cell>
-                  </Table.Row>
-                );
-              }
-              const tx = verdict.recorded.transactionHash;
-              return (
-                <Table.Row key={i}>
-                  <Table.Cell>
-                    <div className='flex flex-col'>
-                      <span className='text-label-sm text-text-strong-950'>{name}</span>
-                      <span className='text-paragraph-xs text-text-sub-600'>
-                        {injected && 'Injected divergent example · '}
-                        {live ? <External href={`${HASHSCAN}/transaction/${tx}`}>Receipt {tx.slice(0, 10)}…</External> : `Receipt ${tx.slice(0, 10)}… (local)`}
-                      </span>
-                    </div>
-                  </Table.Cell>
-                  <Table.Cell>{voteLabel[verdict.recorded.vote]}</Table.Cell>
-                  <Table.Cell>{fmt(verdict.recorded.weight)}</Table.Cell>
-                  <Table.Cell>
-                    {voteLabel[verdict.expected]} <span className='text-text-soft-400'>({clauseLabel[verdict.clause]})</span>
-                  </Table.Cell>
-                  <Table.Cell>{badge}</Table.Cell>
-                </Table.Row>
-              );
-            })}
-          </Table.Body>
-        </Table.Root>
-      </section>
-    </>
+      </div>
+    </div>
   );
 }
