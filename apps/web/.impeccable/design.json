@@ -1,0 +1,374 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T20:57:55+00:00",
+  "title": "Design System: Mandated voting delegates",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "primary",
+        "displayName": "Instrument Ink",
+        "canonical": "oklch(94.1% 0.008 254)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#232527",
+          "#404245",
+          "#5e6165",
+          "#7f8387",
+          "#a2a5a9",
+          "#c7c9cc",
+          "#edeff1"
+        ]
+      },
+      "steel": {
+        "role": "secondary",
+        "displayName": "Steel",
+        "canonical": "oklch(70.8% 0.041 252)",
+        "tonalRamp": [
+          "#060c13",
+          "#1c2631",
+          "#364352",
+          "#526376",
+          "#728499",
+          "#97a7b9",
+          "#becbda",
+          "#e6f0fb"
+        ]
+      },
+      "live": {
+        "role": "tertiary",
+        "displayName": "Live Signal",
+        "canonical": "oklch(68.2% 0.062 252)",
+        "tonalRamp": [
+          "#030c17",
+          "#172637",
+          "#2f445b",
+          "#496481",
+          "#6985a4",
+          "#90a8c3",
+          "#b7cbe2",
+          "#e1f0ff"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "oklch(13.3% 0.008 254)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#232527",
+          "#404245",
+          "#5e6166",
+          "#7f8387",
+          "#a2a5a9",
+          "#c7c9cc",
+          "#edeff1"
+        ]
+      },
+      "ground-2": {
+        "role": "neutral",
+        "displayName": "Ground Fade",
+        "canonical": "oklch(18.5% 0.016 257)",
+        "tonalRamp": [
+          "#090b0e",
+          "#22252a",
+          "#3e4249",
+          "#5c626a",
+          "#7d838c",
+          "#a0a5ad",
+          "#c5c9d0",
+          "#ebeff4"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "oklch(17.1% 0.015 253)",
+        "tonalRamp": [
+          "#090b0e",
+          "#22252a",
+          "#3e4248",
+          "#5c6269",
+          "#7d838b",
+          "#a0a6ac",
+          "#c5cacf",
+          "#ebeff3"
+        ]
+      },
+      "panel-2": {
+        "role": "neutral",
+        "displayName": "Panel Raised",
+        "canonical": "oklch(18.9% 0.017 253)",
+        "tonalRamp": [
+          "#090b0e",
+          "#21252a",
+          "#3d4349",
+          "#5b626a",
+          "#7c838c",
+          "#9fa6ad",
+          "#c4cad0",
+          "#ebeff4"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "oklch(26.5% 0.028 255)",
+        "tonalRamp": [
+          "#080b11",
+          "#1f262e",
+          "#3a434e",
+          "#576270",
+          "#788392",
+          "#9ca6b3",
+          "#c2cad5",
+          "#e9eff7"
+        ]
+      },
+      "hair": {
+        "role": "neutral",
+        "displayName": "Hair",
+        "canonical": "oklch(40.4% 0.040 254)",
+        "tonalRamp": [
+          "#060c13",
+          "#1d2631",
+          "#374352",
+          "#536376",
+          "#748498",
+          "#98a6b8",
+          "#bfcad9",
+          "#e6effb"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The single page headline; 38 / 52 / 56px across breakpoints."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section titles; 32px mobile, 40px desktop."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Step, card and sub-section titles, delegate names (15-19px)."
+      },
+      "body-lead": {
+        "displayName": "Body lead",
+        "purpose": "Hero subhead and section intros, steel, max 46-52ch."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Status lines, notes, card body (13-15px)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Chip text and fact terms."
+      },
+      "readout-label": {
+        "displayName": "Readout label",
+        "purpose": "Uppercase side legend of the ring readouts only, always with a texture swatch."
+      },
+      "figure-xl": {
+        "displayName": "Ring total",
+        "purpose": "Total weight at the ring centre."
+      },
+      "figure-lg": {
+        "displayName": "Side readout",
+        "purpose": "Recorded weight per side in the fixed readout corners."
+      },
+      "figure-md": {
+        "displayName": "Fact figure",
+        "purpose": "Proposal facts (mandate months at 34px)."
+      },
+      "mono-id": {
+        "displayName": "Mono id",
+        "purpose": "ENS names, HCS topics, proposal ids, receipts, versions."
+      }
+    },
+    "shadows": [
+      {
+        "name": "instrument-lift",
+        "value": "0 24px 60px -30px rgba(0,0,0,0.8)",
+        "purpose": "The instrument panel only; every other surface is flat and bordered."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-sweep",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The only easing: ring arcs, seams and fades."
+      },
+      {
+        "name": "ring-sweep",
+        "value": "900ms",
+        "purpose": "stroke-dasharray / stroke-dashoffset of every arc and the rotation of seams when the ballot changes."
+      },
+      {
+        "name": "ring-fade",
+        "value": "400ms",
+        "purpose": "Opacity of arcs and seams appearing or disappearing."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition-duration: 0.01ms; animation-duration: 0.01ms; scroll-behavior: auto",
+        "purpose": "Applied globally under prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "container",
+        "value": "1440px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink-filled action: Open a ballot, Delegate to.",
+      "html": "<button class=\"ds-btn-primary\">Open a ballot</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 24px;border:0;border-radius:6px;background:var(--color-ink,#e8ecf1);color:var(--color-ground,#06080b);font:600 16px Archivo,ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:opacity .15s}.ds-btn-primary:hover{opacity:.9}.ds-btn-primary:focus-visible{outline:2px solid var(--color-ink,#e8ecf1);outline-offset:3px}.ds-btn-primary:disabled{opacity:.7;cursor:progress}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Hairline outline action beside the primary.",
+      "html": "<a class=\"ds-btn-secondary\" href=\"#how\">How verification works</a>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;height:48px;padding:0 24px;border:1px solid var(--color-hair,#3a4a5e);border-radius:6px;background:transparent;color:var(--color-ink,#e8ecf1);font:600 16px Archivo,ui-sans-serif,system-ui,sans-serif;text-decoration:none;transition:border-color .15s}.ds-btn-secondary:hover{border-color:var(--color-steel,#8fa3ba)}.ds-btn-secondary:focus-visible{outline:2px solid var(--color-ink,#e8ecf1);outline-offset:3px}"
+    },
+    {
+      "name": "Ballot Segmented Control",
+      "kind": "custom",
+      "refersTo": "segmented-option-active",
+      "description": "Radiogroup picking which ballot the instrument shows; active option is ink-filled, Live carries the live dot.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\"><button class=\"ds-seg-opt\" aria-checked=\"true\">First ballot</button><button class=\"ds-seg-opt\">Divergent example</button><button class=\"ds-seg-opt\"><span class=\"ds-seg-dot\"></span>Live ballot</button></div>",
+      "css": ".ds-seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--color-line,#1c2633);border-radius:8px;background:var(--color-panel,#0b1016)}.ds-seg-opt{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:0;border-radius:6px;background:transparent;color:var(--color-steel,#8fa3ba);font:500 14px Archivo,ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:color .15s,background .15s}.ds-seg-opt:hover{color:var(--color-ink,#e8ecf1)}.ds-seg-opt[aria-checked=true]{background:var(--color-ink,#e8ecf1);color:var(--color-ground,#06080b)}.ds-seg-opt:focus-visible{outline:2px solid var(--color-ink,#e8ecf1);outline-offset:3px}.ds-seg-dot{width:8px;height:8px;border-radius:9999px;background:var(--color-live,#7d9cbf)}"
+    },
+    {
+      "name": "Verdict Chips",
+      "kind": "chip",
+      "refersTo": "chip-faithful",
+      "description": "Faithful outline, Divergent inverted ink, Pending dashed.",
+      "html": "<span class=\"ds-chip ds-chip-faithful\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M10 15.17l9.19-9.19 1.42 1.41L10 18 3.64 11.64l1.41-1.41z\"/></svg>Faithful to mandate</span> <span class=\"ds-chip ds-chip-divergent\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 22C6.48 22 2 17.52 2 12S6.48 2 12 2s10 4.48 10 10-4.48 10-10 10zm0-2a8 8 0 100-16 8 8 0 000 16zm-1-5h2v2h-2zm0-8h2v6h-2z\"/></svg>Divergent</span> <span class=\"ds-chip ds-chip-pending\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 22C6.48 22 2 17.52 2 12S6.48 2 12 2s10 4.48 10 10-4.48 10-10 10zm0-2a8 8 0 100-16 8 8 0 000 16zm1-8h4v2h-6V7h2z\"/></svg>Verification pending</span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid;border-radius:9999px;font:500 12px Archivo,ui-sans-serif,system-ui,sans-serif;white-space:nowrap}.ds-chip-faithful{border-color:rgb(143 163 186/.6);color:var(--color-ink,#e8ecf1)}.ds-chip-divergent{border-color:var(--color-ink,#e8ecf1);background:var(--color-ink,#e8ecf1);color:var(--color-ground,#06080b)}.ds-chip-pending{border-style:dashed;border-color:rgb(143 163 186/.6);color:var(--color-steel,#8fa3ba)}"
+    },
+    {
+      "name": "State Chip",
+      "kind": "chip",
+      "refersTo": "chip-faithful",
+      "description": "Replay / Live / Transaction pending in the panel header; live variant uses the live border and dot.",
+      "html": "<span class=\"ds-state\">Replay</span> <span class=\"ds-state ds-state-live\"><span class=\"ds-state-dot\"></span>Live</span>",
+      "css": ".ds-state{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;border:1px solid var(--color-hair,#3a4a5e);border-radius:9999px;color:var(--color-steel,#8fa3ba);font:500 12px Archivo,ui-sans-serif,system-ui,sans-serif}.ds-state-live{border-color:rgb(125 156 191/.6);color:var(--color-ink,#e8ecf1)}.ds-state-dot{width:8px;height:8px;border-radius:9999px;background:var(--color-live,#7d9cbf)}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "Sticky blurred bar: wordmark, steel section links, agents status chip, primary action.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-brand\" href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M12 2.5a9.5 9.5 0 0 1 5.6 17.2\" fill=\"none\" stroke=\"#e8ecf1\" stroke-width=\"4\"/><path d=\"M15.2 20.9A9.5 9.5 0 0 1 10.4 2.6\" fill=\"none\" stroke=\"#8fa3ba\" stroke-width=\"4\" stroke-dasharray=\"1.4 1.6\"/><line x1=\"12\" y1=\"6\" x2=\"12\" y2=\"0.5\" stroke=\"#e8ecf1\" stroke-width=\"1.5\"/></svg>Mandated voting delegates</a><a class=\"ds-nav-link\" href=\"#how\">How it works</a><a class=\"ds-nav-link\" href=\"#ballot\">Ballots</a><a class=\"ds-nav-link\" href=\"#verify\">Verify</a><span class=\"ds-nav-status\"><span class=\"ds-nav-dot\"></span>Agents running</span></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:24px;height:64px;padding:0 24px;border-bottom:1px solid var(--color-line,#1c2633);background:rgb(6 8 11/.85);backdrop-filter:blur(12px);font-family:Archivo,ui-sans-serif,system-ui,sans-serif}.ds-nav-brand{display:flex;align-items:center;gap:10px;color:var(--color-ink,#e8ecf1);font-weight:600;font-size:16px;letter-spacing:-.01em;text-decoration:none}.ds-nav-link{color:var(--color-steel,#8fa3ba);font-size:14px;text-decoration:none;transition:color .15s}.ds-nav-link:hover{color:var(--color-ink,#e8ecf1)}.ds-nav-link:focus-visible{outline:2px solid var(--color-ink,#e8ecf1);outline-offset:3px;border-radius:4px}.ds-nav-status{margin-left:auto;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid var(--color-line,#1c2633);border-radius:9999px;color:var(--color-steel,#8fa3ba);font-size:13px}.ds-nav-dot{width:8px;height:8px;border-radius:9999px;background:var(--color-live,#7d9cbf)}"
+    },
+    {
+      "name": "Delegate Row",
+      "kind": "card",
+      "refersTo": "delegate-row",
+      "description": "One row per delegate under the ring: texture swatch, name and ENS, vote and expected clause, verdict chip and receipt.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-sw ds-sw-against\"></span><div><div class=\"ds-row-name\">Reserve</div><div class=\"ds-mono\">reserve.mandate-delegates.eth</div></div><div class=\"ds-row-vote\"><span class=\"ds-muted\">voted </span><b>Against</b> <span class=\"ds-mono ds-ink\">600,000</span></div><span class=\"ds-chip ds-chip-faithful\">Faithful to mandate</span></div>",
+      "css": ".ds-row{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:8px 16px;padding:12px 16px;border:1px solid var(--color-line,#1c2633);border-radius:8px;background:var(--color-panel-2,#0e141b);color:var(--color-ink,#e8ecf1);font:14px Archivo,ui-sans-serif,system-ui,sans-serif}.ds-row:hover{border-color:var(--color-hair,#3a4a5e)}.ds-row-name{font-weight:600}.ds-mono{font:12px 'JetBrains Mono',ui-monospace,monospace;color:var(--color-steel,#8fa3ba);font-variant-numeric:tabular-nums}.ds-ink{color:var(--color-ink,#e8ecf1);font-size:14px}.ds-muted{color:var(--color-steel,#8fa3ba);font-size:13px}.ds-sw{width:16px;height:16px;border-radius:9999px}.ds-sw-against{background:var(--color-ink,#e8ecf1)}.ds-chip{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:1px solid rgb(143 163 186/.6);border-radius:9999px;font-size:12px;font-weight:500}"
+    },
+    {
+      "name": "Side Swatches",
+      "kind": "custom",
+      "refersTo": "instrument-panel",
+      "description": "The three vote textures: Against solid ink, For steel hatch with outline, Abstain outline only.",
+      "html": "<span class=\"ds-side\"><i class=\"ds-tex ds-against\"></i>Against</span> <span class=\"ds-side\"><i class=\"ds-tex ds-for\"></i>For</span> <span class=\"ds-side\"><i class=\"ds-tex ds-abstain\"></i>Abstain</span>",
+      "css": ".ds-side{display:inline-flex;align-items:center;gap:8px;margin-right:16px;color:var(--color-steel,#8fa3ba);font:600 12px Archivo,ui-sans-serif,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}.ds-tex{display:inline-block;width:12px;height:12px}.ds-against{background:var(--color-ink,#e8ecf1)}.ds-for{border:1.5px solid var(--color-steel,#8fa3ba);background:repeating-linear-gradient(135deg,var(--color-steel,#8fa3ba) 0 2px,transparent 2px 5px)}.ds-abstain{border:1.5px solid var(--color-steel,#8fa3ba)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Event Display",
+    "overview": "**Creative North Star: \"The Event Display\"**\n\nThe page is a particle-detector readout, not a dashboard: one calorimeter ring sits in an app panel and shows where the votes went, while a dashed ghost ring inside it shows where the published mandates said they should go. Faithful means the two rings align; divergence is a bracketed ink band in the gap between them. Everything else on the page (nav, chips, cards, section prose) is a quiet SaaS frame around that instrument and defers to it.\n\nThe world is dark steel duochrome: a near-black ground with a faint radial fade toward a cooler dark at the top right, panels one step lighter, hairlines in two strengths, and a single light ink for figures, primary actions and the strongest marks. There is no accent hue. Meaning is carried by texture (solid, hatched, outlined, dashed) and by ink versus steel, never by colour. Density is moderate: large figures, generous section rhythm, compact rows inside the panel.\n\nMotion is one gesture: when the ballot changes, both rings re-sweep to their new split in a single long ease-out. Nothing bounces, nothing loops for decoration.",
+    "keyCharacteristics": [
+      "Dark ground always; the page never turns white, not even in a section band.",
+      "Steel and ink only; sides of a vote differ by texture, not hue.",
+      "Figures, ids and hashes in JetBrains Mono with tabular numerals; interface in Archivo.",
+      "One ease, one sweep, reduced motion respected.",
+      "Every claim sits next to a receipt link; no invented metrics, logos or testimonials."
+    ],
+    "rules": [
+      {
+        "name": "The No White Ground Rule",
+        "body": "The ground is `ground` fading to `ground-2`. No section, card or modal may use a light background; light fills are reserved for small ink controls (buttons, active segment, divergent chip).",
+        "section": "colors"
+      },
+      {
+        "name": "The Texture Not Hue Rule",
+        "body": "Against is solid ink, For is a steel hatch with a steel outline on both edges, Abstain is outline only. The same three textures appear everywhere a side is shown: ring arcs, legend swatches, row swatches. Never introduce a red/green or any hue pair to distinguish sides or verdicts.",
+        "section": "colors"
+      },
+      {
+        "name": "The Live Is Rare Rule",
+        "body": "`live` marks only something happening now (agents running, a live ballot). If nothing is live, the colour is absent from the screen.",
+        "section": "colors"
+      },
+      {
+        "name": "The Checkable Is Mono Rule",
+        "body": "If a value could be verified on chain or recomputed (weight, percentage, proposal id, ENS name, topic, receipt, version), it is set in JetBrains Mono. Prose never is.",
+        "section": "typography"
+      },
+      {
+        "name": "The Uppercase Is A Legend Rule",
+        "body": "Uppercase tracking exists only as the side legend of the instrument readouts. It is not a section label, eyebrow or kicker.",
+        "section": "typography"
+      },
+      {
+        "name": "The Fixed Anchors Rule",
+        "body": "The For readout is always top-left, Against always top-right, Abstain bottom-left and only when someone abstained or was expected to. A side never changes corner between ballots.",
+        "section": "layout"
+      },
+      {
+        "name": "The One Lifted Object Rule",
+        "body": "Only the instrument panel casts a shadow. Cards, rows and chips are flat and bordered.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep every surface on the ground / panel / panel-2 ladder with 1px `line` borders.",
+      "**Do** distinguish Against, For and Abstain by solid, hatched-with-outline and outline-only textures, in that fixed clockwise order from twelve o'clock.",
+      "**Do** keep the For readout top-left and the Against readout top-right on every ballot.",
+      "**Do** mark disagreement between expected and recorded with the ink band bracketed between the two rings, and name the diverging delegate in the readout.",
+      "**Do** animate ring changes only through stroke-dasharray / stroke-dashoffset at 900ms on `cubic-bezier(0.16, 1, 0.3, 1)`, and honour `prefers-reduced-motion`.",
+      "**Do** set every checkable value in JetBrains Mono with tabular numerals.",
+      "**Do** put a HashScan or GitHub link beside every claim of proof.",
+      "**Do** keep the three verdict chips exactly as specified: faithful outline, divergent inverted ink, pending dashed."
+    ],
+    "donts": [
+      "**Don't** use a white or light page, section or card background.",
+      "**Don't** introduce an accent hue, or a red/green pair, for sides or verdicts.",
+      "**Don't** use `live` for anything that is not happening now.",
+      "**Don't** add shadows to anything but the instrument panel.",
+      "**Don't** use uppercase tracked text as an eyebrow, kicker or section label.",
+      "**Don't** invent metrics, customer logos, testimonials or pricing.",
+      "**Don't** blur replay, pending and confirmed states, or drop the \"Injected example\" tag from the injected divergent row."
+    ]
+  }
+}

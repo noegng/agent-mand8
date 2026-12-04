@@ -1,0 +1,306 @@
+---
+name: Mandated voting delegates
+description: AI delegates publish a mandate before each ballot; your browser checks every vote against it.
+colors:
+  ground: "#06080b"
+  ground-2: "#0e131a"
+  panel: "#0b1016"
+  panel-2: "#0e141b"
+  line: "#1c2633"
+  hair: "#3a4a5e"
+  steel: "#8fa3ba"
+  ink: "#e8ecf1"
+  live: "#7d9cbf"
+typography:
+  display:
+    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "56px"
+    fontWeight: 600
+    lineHeight: 1.04
+    letterSpacing: "-0.035em"
+  headline:
+    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "40px"
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: "-0.03em"
+  title:
+    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "19px"
+    fontWeight: 600
+    letterSpacing: "-0.01em"
+  body-lead:
+    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "17px"
+    fontWeight: 400
+    lineHeight: 1.625
+  body:
+    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 500
+  readout-label:
+    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 600
+    letterSpacing: "0.14em"
+  figure-xl:
+    fontFamily: "JetBrains Mono, ui-monospace, monospace"
+    fontSize: "52px"
+    fontWeight: 400
+    lineHeight: 1
+    fontFeature: "\"tnum\""
+  figure-lg:
+    fontFamily: "JetBrains Mono, ui-monospace, monospace"
+    fontSize: "44px"
+    fontWeight: 400
+    lineHeight: 1
+    fontFeature: "\"tnum\""
+  figure-md:
+    fontFamily: "JetBrains Mono, ui-monospace, monospace"
+    fontSize: "26px"
+    fontWeight: 400
+    lineHeight: 1
+    fontFeature: "\"tnum\""
+  mono-id:
+    fontFamily: "JetBrains Mono, ui-monospace, monospace"
+    fontSize: "12px"
+    fontWeight: 400
+    fontFeature: "\"tnum\""
+rounded:
+  tag: "4px"
+  md: "6px"
+  lg: "8px"
+  xl: "12px"
+  panel: "16px"
+  full: "9999px"
+spacing:
+  gutter-sm: "20px"
+  gutter-md: "32px"
+  gutter-lg: "48px"
+  stack-sm: "12px"
+  stack-md: "24px"
+  stack-lg: "40px"
+  section: "80px"
+  container: "1440px"
+components:
+  button-primary:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.ground}"
+    typography: "{typography.body}"
+    rounded: "{rounded.md}"
+    padding: "0 24px"
+    height: "48px"
+  button-secondary:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+    padding: "0 24px"
+    height: "48px"
+  segmented-option:
+    backgroundColor: "transparent"
+    textColor: "{colors.steel}"
+    rounded: "{rounded.md}"
+    padding: "0 14px"
+    height: "40px"
+  segmented-option-active:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.ground}"
+    rounded: "{rounded.md}"
+    padding: "0 14px"
+    height: "40px"
+  chip-faithful:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "0 10px"
+    height: "28px"
+  chip-divergent:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.ground}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "0 10px"
+    height: "28px"
+  chip-pending:
+    backgroundColor: "transparent"
+    textColor: "{colors.steel}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "0 10px"
+    height: "28px"
+  instrument-panel:
+    backgroundColor: "{colors.panel}"
+    rounded: "{rounded.panel}"
+  card:
+    backgroundColor: "{colors.panel}"
+    rounded: "{rounded.xl}"
+    padding: "20px"
+  delegate-row:
+    backgroundColor: "{colors.panel-2}"
+    rounded: "{rounded.lg}"
+    padding: "12px 16px"
+  nav:
+    backgroundColor: "{colors.ground}"
+    textColor: "{colors.steel}"
+    height: "64px"
+---
+
+# Design System: Mandated voting delegates
+
+## Overview
+
+**Creative North Star: "The Event Display"**
+
+The page is a particle-detector readout, not a dashboard: one calorimeter ring sits in an app panel and shows where the votes went, while a dashed ghost ring inside it shows where the published mandates said they should go. Faithful means the two rings align; divergence is a bracketed ink band in the gap between them. Everything else on the page (nav, chips, cards, section prose) is a quiet SaaS frame around that instrument and defers to it.
+
+The world is dark steel duochrome: a near-black ground with a faint radial fade toward a cooler dark at the top right, panels one step lighter, hairlines in two strengths, and a single light ink for figures, primary actions and the strongest marks. There is no accent hue. Meaning is carried by texture (solid, hatched, outlined, dashed) and by ink versus steel, never by colour. Density is moderate: large figures, generous section rhythm, compact rows inside the panel.
+
+Motion is one gesture: when the ballot changes, both rings re-sweep to their new split in a single long ease-out. Nothing bounces, nothing loops for decoration.
+
+**Key Characteristics:**
+- Dark ground always; the page never turns white, not even in a section band.
+- Steel and ink only; sides of a vote differ by texture, not hue.
+- Figures, ids and hashes in JetBrains Mono with tabular numerals; interface in Archivo.
+- One ease, one sweep, reduced motion respected.
+- Every claim sits next to a receipt link; no invented metrics, logos or testimonials.
+
+## Colors
+
+A cool near-black ladder with one light ink: duochrome steel, no accent hue.
+
+### Primary
+- **Instrument Ink** (`ink`): figures, headings, the Against arc, the 50 % mark, seams, the divergence band, primary buttons, the active segmented option, the divergent chip, focus rings and text selection. The strongest mark on the page is always ink.
+
+### Secondary
+- **Steel** (`steel`): secondary text, the For hatch and outlines, the Abstain outline, readout labels, the ghost ring's non-ink arcs, faithful and pending chip borders (at 60 % alpha).
+
+### Tertiary
+- **Live Signal** (`live`): a slightly bluer steel reserved for liveness: the agents-running dot, the Live ballot dot, and the Live state chip border (60 % alpha). Never used for text blocks, buttons or the ring.
+
+### Neutral
+- **Ground** (`ground`): page background and the base of the body gradient; also the text colour on ink fills.
+- **Ground Fade** (`ground-2`): the radial fade at the top of the page (1200 x 800 px ellipse at 70 % 0 %, fading out by 70 %).
+- **Panel** (`panel`): the instrument panel, cards, the segmented control track, the How-it-works band (60 % alpha).
+- **Panel Raised** (`panel-2`): delegate rows inside the panel, the error notice, and the background of the hatch pattern.
+- **Line** (`line`): default 1px borders, section dividers, the faint ring track.
+- **Hair** (`hair`): stronger hairlines: ring ticks, secondary button border, link underline colour, scrollbar thumb, idle radio rings.
+
+### Named Rules
+**The No White Ground Rule.** The ground is `ground` fading to `ground-2`. No section, card or modal may use a light background; light fills are reserved for small ink controls (buttons, active segment, divergent chip).
+
+**The Texture Not Hue Rule.** Against is solid ink, For is a steel hatch with a steel outline on both edges, Abstain is outline only. The same three textures appear everywhere a side is shown: ring arcs, legend swatches, row swatches. Never introduce a red/green or any hue pair to distinguish sides or verdicts.
+
+**The Live Is Rare Rule.** `live` marks only something happening now (agents running, a live ballot). If nothing is live, the colour is absent from the screen.
+
+## Typography
+
+**Display Font:** Archivo (with ui-sans-serif, system-ui)
+**Body Font:** Archivo
+**Label/Mono Font:** JetBrains Mono (with ui-monospace) for every figure, id, hash, version and percentage
+
+**Character:** A tight, engineered grotesque for language, a precise mono for anything you could check on chain. Tabular numerals are set on the body, so all numbers align by default.
+
+### Hierarchy
+- **Display** (600, 38 / 52 / 56px across breakpoints, line-height 1.04, -0.035em, balanced): the single page headline.
+- **Headline** (600, 32px mobile / 40px desktop, tight, -0.03em): section titles ("How verification works", "What the verdict was computed from").
+- **Title** (600, 15–19px, -0.01em): step titles, card and sub-section titles, delegate names.
+- **Body lead** (400, 17–18px, relaxed 1.625, steel, max 46–52ch): section intros and the hero subhead.
+- **Body** (400, 13–15px, steel): status lines, notes, card body, captions.
+- **Label** (500, 12px): chip text, fact terms.
+- **Readout label** (600, 12px, 0.14em, uppercase, steel): only the side names (Against / For / Abstain) attached to the ring readouts, always with a texture swatch.
+- **Figures** (JetBrains Mono 400): ring total 52px, side readouts 44px, mandate months 34px, proposal facts 26px, inline weights at body size; ids, ENS names, HCS topics and receipts at 11–13px.
+
+### Named Rules
+**The Checkable Is Mono Rule.** If a value could be verified on chain or recomputed (weight, percentage, proposal id, ENS name, topic, receipt, version), it is set in JetBrains Mono. Prose never is.
+
+**The Uppercase Is A Legend Rule.** Uppercase tracking exists only as the side legend of the instrument readouts. It is not a section label, eyebrow or kicker.
+
+## Layout
+
+A centred container of 1440px max with side gutters of 20px (mobile), 32px (sm) and 48px (lg). The first viewport is a two-column grid (5fr / 7fr, 48px column gap): left holds the headline, actions, ballot segmented control, then the ballot note and delegation line; right holds the instrument panel spanning both rows. On phones the order is headline, actions, ballot picker, panel, note.
+
+Below the fold the rhythm is full-width sections separated by `line` borders, with 64–80px vertical padding and a headline block (max ~48rem) above the content. "How verification works" is a three-column ordered list divided by vertical hairlines; "What the verdict was computed from" is a 1 : 1.15 grid of mandate cards and the proposal card; "Choose who carries the votes" is a 0.82 : 1 grid of prose and the delegation picker. Stack gaps step 12 / 24 / 40px.
+
+The ring sits in a 760 x 580 viewBox whose top corners are kept free for the readouts. On phones the ring is widened to 148 % and cropped by the panel, and the readouts move below it, centred, in the order For, Against, Abstain.
+
+**The Fixed Anchors Rule.** The For readout is always top-left, Against always top-right, Abstain bottom-left and only when someone abstained or was expected to. A side never changes corner between ballots.
+
+## Elevation & Depth
+
+Depth is tonal: ground, then panel, then panel-raised, each step separated by a 1px `line` border. Two exceptions exist. The instrument panel carries one long soft ambient shadow so it lifts off the ground, and the sticky nav uses 85 % ground with a 12px backdrop blur so content scrolls under it.
+
+### Shadow Vocabulary
+- **Instrument lift** (`box-shadow: 0 24px 60px -30px rgba(0,0,0,0.8)`): the instrument panel only.
+
+### Named Rules
+**The One Lifted Object Rule.** Only the instrument panel casts a shadow. Cards, rows and chips are flat and bordered.
+
+## Shapes
+
+Gently rounded rectangles with a strict radius ladder: 6px for buttons and segmented options, 8px for rows, notices and the segmented track, 12px for cards, 16px for the instrument panel, full pills for chips and status, 4px for the small "Injected example" tag. The recurring silhouette is the ring itself: an arc track with 40 ticks (every tenth of the turn emphasised), a 50 % majority mark at six o'clock, radial seams with a short crossbar at the start of each arc, and a 12-thousandths gap between adjacent arcs. The brand mark is the same ring in miniature (a solid arc, a hatched arc, a seam).
+
+## Components
+
+### Calorimeter Ring (signature)
+The instrument. Outer ring (r 212, stroke 30) is the recorded split; inner ghost ring (r 172, stroke 8, 75 % opacity, cut into dashes by a `panel` overlay of 3/5) is the split the mandates expected. Arcs run clockwise from twelve o'clock in the fixed order Against, For, Abstain, drawn as dashed circles with `pathLength` 1000. Where the two rings disagree, a 5px ink band runs in the gap between them, bracketed by radial ink ticks at both ends; the readout of the expected side then shows "expected N" with the diverging delegate names. The centre shows the total weight in 52px mono over a steel caption. The figcaption carries the verdict sentence and a legend (dashed steel = expected by mandates, solid ink = recorded votes). The SVG has a full text summary as its accessible label.
+- **Motion:** arcs animate `stroke-dasharray` and `stroke-dashoffset` over 900ms, seams rotate over 900ms, visibility fades over 400ms, all on `cubic-bezier(0.16, 1, 0.3, 1)`. Under reduced motion all transitions collapse to near zero.
+
+### Buttons
+- **Shape:** gently rounded (6px).
+- **Primary:** ink fill, ground text, semibold, 48px tall with 24px side padding in the hero (40px / 16px in the nav, 44px / 20px in the delegation picker). Hover drops opacity to 90 %; busy state shows a spinning line icon and 70 % opacity with a progress cursor.
+- **Secondary:** transparent with a `hair` border and ink text; hover moves the border to `steel`.
+- **Disabled (delegation):** transparent, `hair` border, steel text, not-allowed cursor.
+- **Focus:** a 2px ink outline offset 3px, radius 4px, everywhere.
+
+### Segmented Control (ballot picker)
+A `panel` track with a `line` border, 8px radius and 4px padding holding 40px options. Idle options are steel text that turns ink on hover; the active option is an ink fill with ground text. The Live ballot option carries a `live` dot. Exposed as a radiogroup.
+
+### Chips
+- **Verdict, faithful:** pill, 28px, steel border at 60 %, ink text, check icon.
+- **Verdict, divergent:** pill, ink fill and border, ground text, warning icon. The only inverted chip.
+- **Verdict, pending:** pill, dashed steel border at 60 %, steel text, clock icon.
+- **State (Replay / Live / Transaction pending / Local demo data):** pill, 28px; `hair` border and steel text, or `live` border at 60 % and ink text with a `live` dot when live.
+- **Status (agents):** pill, 32px, `line` border, steel text, a dot in `live` (running), `hair` (stopped) or `line` (connecting).
+- **Meta tags (version, Current delegate, Injected example):** small outline pills or a 4px tag in steel; never filled.
+
+### Cards / Containers
+- **Instrument panel:** `panel`, 16px radius, `line` border, the instrument lift shadow, a header strip (mono proposal id, state chip) separated by a `line` rule.
+- **Cards:** `panel`, 12px radius, `line` border, 20px padding, no shadow (mandate cards, proposal card, delegate options).
+- **Delegate rows:** `panel-2`, 8px radius, 12px / 16px padding, `line` border; a divergent row's border strengthens to ink at 70 %; a pending row is dashed on 60 % panel-2.
+- **Notices:** loading notices are dashed `line` boxes with a spinner; the sources-down notice is `panel-2` with a steel border at 40 % and a Retry secondary button.
+
+### Inputs / Fields
+The delegation picker is a pair of selectable cards: `panel`, 12px radius, `line` border turning `hair` on hover and ink when selected, with a custom 20px radio ring (ink dot when selected). Focus shows the ink outline on the whole card.
+
+### Navigation
+Sticky, 64px, 85 % ground with backdrop blur and a `line` bottom border. Wordmark (mark + semibold 16px) on the left; section links in 14px steel turning ink on hover (hidden below lg); agents status chip and the primary button on the right.
+
+### Links
+Underlined with a `hair` decoration and a 3px offset; external links add a 14px line external icon and move to ink text with a steel decoration on hover. Every proof (topic, contract, transaction, account) is such a link.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** keep every surface on the ground / panel / panel-2 ladder with 1px `line` borders.
+- **Do** distinguish Against, For and Abstain by solid, hatched-with-outline and outline-only textures, in that fixed clockwise order from twelve o'clock.
+- **Do** keep the For readout top-left and the Against readout top-right on every ballot.
+- **Do** mark disagreement between expected and recorded with the ink band bracketed between the two rings, and name the diverging delegate in the readout.
+- **Do** animate ring changes only through stroke-dasharray / stroke-dashoffset at 900ms on `cubic-bezier(0.16, 1, 0.3, 1)`, and honour `prefers-reduced-motion`.
+- **Do** set every checkable value in JetBrains Mono with tabular numerals.
+- **Do** put a HashScan or GitHub link beside every claim of proof.
+- **Do** keep the three verdict chips exactly as specified: faithful outline, divergent inverted ink, pending dashed.
+
+### Don't:
+- **Don't** use a white or light page, section or card background.
+- **Don't** introduce an accent hue, or a red/green pair, for sides or verdicts.
+- **Don't** use `live` for anything that is not happening now.
+- **Don't** add shadows to anything but the instrument panel.
+- **Don't** use uppercase tracked text as an eyebrow, kicker or section label.
+- **Don't** invent metrics, customer logos, testimonials or pricing.
+- **Don't** blur replay, pending and confirmed states, or drop the "Injected example" tag from the injected divergent row.
