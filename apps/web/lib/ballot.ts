@@ -1,22 +1,29 @@
-// Données d'un scrutin pour l'affichage, en direct (vérificateur dans le navigateur, A1) ou en repli
-// sur le scénario local. Les deux sources produisent la même BallotView : le rendu ne sait pas d'où
-// viennent les données, il affiche seulement l'étiquette `source`.
+// Ballot data for display, live (verifier in the browser, A1) or falling back to the local scenario.
+// Both sources produce the same BallotView: the rendering does not know where the data comes from,
+// it only shows the `source` label.
 import ballotsFile from '../../../deployments/ballots.json';
 import { loadDirectory, loadMandates, loadVerdicts } from '../../verifier/src/browser.ts';
 import { gatherEvidence, readProposal } from '../../verifier/src/sources.ts';
 import type { HcsRef, TreasuryReport, Verdict } from '../../../packages/types/src/index.ts';
 import { delegateName, local, verdictRows } from './scenario';
 
-export type Ballot = { label: string; proposalId: string; note: string };
-export const ballots: Ballot[] = ballotsFile.ballots;
-export const governor = ballotsFile.governor;
-
-/** Libellés courts des scrutins de démonstration (deployments/ballots.json). */
+/** Short titles of the demo ballots (deployments/ballots.json). */
 export const ballotTitle: Record<string, string> = {
-  smoke: 'Premier scrutin',
-  'divergent-injected': 'Exemple divergent',
-  'after-redelegation': 'Après redélégation',
+  smoke: 'First ballot',
+  'divergent-injected': 'Divergent example',
+  'after-redelegation': 'After redelegation',
 };
+
+/** On-screen notes of the demo ballots; the file's own `note` is the fallback for a label not listed here. */
+const ballotNote: Record<string, string> = {
+  smoke: 'Reserve against with 60, Growth for with 40',
+  'divergent-injected': 'Injected divergent example: Reserve votes for despite its mandate',
+  'after-redelegation': 'After redelegation: Growth 100 votes, Reserve 0',
+};
+
+export type Ballot = { label: string; proposalId: string; note: string };
+export const ballots: Ballot[] = ballotsFile.ballots.map((b) => ({ ...b, note: ballotNote[b.label] ?? b.note }));
+export const governor = ballotsFile.governor;
 
 export type MandateView = {
   delegate: string;
@@ -33,10 +40,10 @@ export type BallotView = {
   rows: RowView[];
 };
 
-const ensNames: Record<string, string> = { reserve: 'Réserve', growth: 'Croissance' };
+const ensNames: Record<string, string> = { reserve: 'Reserve', growth: 'Growth' };
 const nameFromEns = (ens: string) => ensNames[ens.split('.')[0]] ?? ens;
 
-/** Lit un scrutin sur Hedera testnet et ENS (Sepolia), et recalcule les verdicts dans le navigateur. */
+/** Reads a ballot on Hedera testnet and ENS (Sepolia), and recomputes the verdicts in the browser. */
 export async function loadBallot(ballot: Ballot): Promise<BallotView> {
   const [dir, proposal, mandates, verdicts] = await Promise.all([
     loadDirectory(),
@@ -44,9 +51,9 @@ export async function loadBallot(ballot: Ballot): Promise<BallotView> {
     loadMandates(governor, ballot.proposalId),
     loadVerdicts(governor, ballot.proposalId),
   ]);
-  if (!proposal) throw new Error('proposition introuvable sur le mirror node');
+  if (!proposal) throw new Error('proposal not found on the mirror node');
 
-  // Le rapport n'est pas exposé par browser.ts : on lit celui que cite la justification du premier délégué qui en a une.
+  // browser.ts does not expose the report: read the one cited by the first delegate rationale that has one.
   let report: TreasuryReport | null = null;
   for (const delegate of dir.delegates) {
     report = (await gatherEvidence(proposal, delegate, dir.reportTopic)).report;
@@ -61,13 +68,13 @@ export async function loadBallot(ballot: Ballot): Promise<BallotView> {
     rows: verdicts.map((verdict) => ({
       verdict,
       name: nameFromEns(verdict.ens),
-      // Seul ce scrutin porte un vote volontairement contraire au mandat (scripts/smoke-vote.mjs --diverge).
+      // Only this ballot carries a vote deliberately against the mandate (scripts/smoke-vote.mjs --diverge).
       injected: ballot.label === 'divergent-injected' && verdict.status === 'divergent',
     })),
   };
 }
 
-/** Scénario local (packages/types/fixtures/local.json), affiché quand les sources sont indisponibles. */
+/** Local scenario (packages/types/fixtures/local.json), shown when the sources are unavailable. */
 export function localView(): BallotView {
   return {
     source: 'local',

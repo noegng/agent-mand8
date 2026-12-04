@@ -11,4 +11,4 @@ npm run lint && npm run build               # before a PR
   The CLI was not run in this folder: it writes a `postcss.config.mjs`, whereas Next 16 compiles Tailwind through `@tailwindcss/turbopack`.
 - `utils/cn.ts`, `utils/tv.ts`: adapted to Tailwind v4 (token keys in `utils/tokens.ts`) and to tailwind-variants v4 (`tailwind-variants/config`).
 - Adding a component: copy its source from https://alignui.com/docs (Base Components, free) into `components/ui/`, install its Radix dependencies.
-- Data: `lib/fixtures.ts` (local mode), to be replaced by `packages/types` and then the verifier.
+- Data: live ballots read in the browser by the verifier (`lib/ballot.ts`), with `packages/types/fixtures/local.json` as the labelled fallback (`lib/scenario.ts`). Buttons call the Railway backend set in `NEXT_PUBLIC_BACKEND_URL` (`lib/backend.ts`).

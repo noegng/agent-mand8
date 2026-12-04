@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
-    // Racine du dépôt : le web importe les contrats partagés de packages/types.
+    // Repository root: the web imports the shared contracts from packages/types.
     root: path.join(__dirname, "..", ".."),
     rules: {
       "*.css": {
