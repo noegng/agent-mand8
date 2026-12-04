@@ -61,21 +61,37 @@ export function envelope(type, body) {
   return JSON.stringify({ type, v: 1, ...body });
 }
 
-/** Messages d'un topic HCS au format convenu, avec `published` reconstruit depuis le mirror node. */
+/**
+ * Messages d'un topic HCS au format convenu, avec `published` reconstruit depuis le mirror node. Les messages de
+ * plus de 1 024 octets, découpés en fragments par le SDK (`chunk_info`), sont recollés ; leur référence est
+ * celle du premier fragment.
+ */
 export async function readTopic(topicId) {
-  const out = [];
+  const out = [], pending = new Map();
+  const decode = (bytes, first) => {
+    try {
+      const body = JSON.parse(bytes.toString("utf8"));
+      if (body?.v !== 1 || typeof body.type !== "string") return;
+      out.push({ ...body, published: { topicId: first.topic_id, sequence: String(first.sequence_number), consensusTimestamp: first.consensus_timestamp } });
+    } catch {}
+  };
   let url = `${MIRROR}/topics/${topicId}/messages?order=asc&limit=100`;
   while (url) {
     const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(`mirror HTTP ${res.status} sur ${url}`);
     const page = await res.json();
     for (const m of page.messages) {
-      let body;
-      try { body = JSON.parse(Buffer.from(m.message, "base64").toString("utf8")); } catch { continue; }
-      if (body?.v !== 1 || typeof body.type !== "string") continue;
-      out.push({ ...body, published: { topicId: m.topic_id, sequence: String(m.sequence_number), consensusTimestamp: m.consensus_timestamp } });
+      const total = m.chunk_info?.total ?? 1;
+      if (total <= 1) { decode(Buffer.from(m.message, "base64"), m); continue; }
+      const id = m.chunk_info.initial_transaction_id;
+      const key = `${id?.account_id}@${id?.transaction_valid_start}/${id?.nonce ?? 0}`;
+      const parts = [...(pending.get(key) ?? []), m];
+      if (parts.length < total) { pending.set(key, parts); continue; }
+      pending.delete(key);
+      parts.sort((x, y) => x.chunk_info.number - y.chunk_info.number);
+      decode(Buffer.concat(parts.map(p => Buffer.from(p.message, "base64"))), parts[0]);
     }
-    url = page.links?.next ? new URL(page.links.next, MIRROR).href.replace("/api/v1/api/v1", "/api/v1") : null;
+    url = page.links?.next ? new URL(page.links.next, MIRROR).href : null;
   }
   return out;
 }

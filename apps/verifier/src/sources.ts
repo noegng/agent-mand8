@@ -69,21 +69,43 @@ export async function delegatesFromEns(parent: string, labels: string[]) {
 
 type Published<T> = T & { published: HcsRef };
 
-function decodeMessage(m: any): any | null {
+const fromBase64 = (b64: string) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+
+function decodeBody(bytes: Uint8Array, first: any): any | null {
   try {
-    const body = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m.message), c => c.charCodeAt(0))));
+    const body = JSON.parse(new TextDecoder().decode(bytes));
     if (body?.v !== 1 || typeof body.type !== "string") return null;
-    return { ...body, published: { topicId: m.topic_id, sequence: String(m.sequence_number), consensusTimestamp: m.consensus_timestamp } };
+    // Message découpé : sa référence est celle du premier fragment (séquence citée par `hcs:<topic>/<seq>`).
+    return { ...body, published: { topicId: first.topic_id, sequence: String(first.sequence_number), consensusTimestamp: first.consensus_timestamp } };
   } catch { return null; }
 }
 
-async function topicMessages(topicId: string): Promise<any[]> {
+/**
+ * Messages d'un topic, fragments recollés. Au-delà de 1 024 octets, le SDK Hedera découpe un message en
+ * fragments (`chunk_info`) ; on les regroupe par transaction initiale et on ne garde que les messages complets.
+ */
+export async function topicMessages(topicId: string): Promise<any[]> {
   const out: any[] = [];
+  const pending = new Map<string, any[]>();
   let path: string | null = `/topics/${topicId}/messages?order=asc&limit=100`;
   while (path) {
     const page = await mirror(path);
     if (!page) return out;
-    for (const m of page.messages) { const d = decodeMessage(m); if (d) out.push(d); }
+    for (const m of page.messages) {
+      const total = m.chunk_info?.total ?? 1;
+      if (total <= 1) { const d = decodeBody(fromBase64(m.message), m); if (d) out.push(d); continue; }
+      const id = m.chunk_info.initial_transaction_id;
+      const key = `${id?.account_id}@${id?.transaction_valid_start}/${id?.nonce ?? 0}`;
+      const parts = [...(pending.get(key) ?? []), m];
+      if (parts.length < total) { pending.set(key, parts); continue; }
+      pending.delete(key);
+      parts.sort((x, y) => x.chunk_info.number - y.chunk_info.number);
+      const chunks = parts.map(p => fromBase64(p.message));
+      const bytes = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
+      chunks.reduce((offset, c) => (bytes.set(c, offset), offset + c.length), 0);
+      const d = decodeBody(bytes, parts[0]);
+      if (d) out.push(d);
+    }
     path = page.links?.next ? page.links.next.replace(/^\/api\/v1/, "") : null;
   }
   return out;
