@@ -3,8 +3,8 @@ export { type ClassValue } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
 import { radiusKeys, shadowKeys, textKeys } from '@/utils/tokens';
 
-// Adapté du starter AlignUI (MIT) pour Tailwind v4 : les clés viennent de utils/tokens.ts
-// au lieu de tailwind.config.ts.
+// Adapted from the AlignUI starter (MIT) for Tailwind v4: the keys come from utils/tokens.ts
+// instead of tailwind.config.ts.
 export const twMergeConfig = {
   extend: {
     classGroups: {

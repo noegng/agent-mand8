@@ -1,5 +1,5 @@
-// Adapté du starter AlignUI (MIT) pour tailwind-variants v4 : createTV avec twMergeConfig
-// est exporté par l'entrée `tailwind-variants/config` (l'entrée principale ne l'accepte plus).
+// Adapted from the AlignUI starter (MIT) for tailwind-variants v4: createTV with twMergeConfig
+// is exported by the `tailwind-variants/config` entry (the main entry no longer accepts it).
 import { createTV } from 'tailwind-variants/config';
 export type { VariantProps, ClassValue } from 'tailwind-variants/config';
 

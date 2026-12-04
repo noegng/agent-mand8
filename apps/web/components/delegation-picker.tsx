@@ -11,8 +11,8 @@ export type DelegateOption = { key: string; address: string; name: string; minim
 
 type Sending = { status: 'idle' } | { status: 'sending' } | { status: 'done'; tx: string; name: string } | { status: 'refused'; message: string };
 
-// Étape 6 de docs/demo-flow.md : la détentrice de démo déplace ses voix. La transaction est signée par le back
-// Railway (le navigateur n'a aucune clé) ; le délégué actuel est relu sur la chaîne (token.delegates).
+// Step 6 of docs/demo-flow.md: the demo holder moves her votes. The transaction is signed by the Railway
+// backend (the browser holds no key); the current delegate is read back on chain (token.delegates).
 export function DelegationPicker({ delegates }: { delegates: DelegateOption[] }) {
   const [current, setCurrent] = React.useState<string | null>(null);
   const [choice, setChoice] = React.useState<string | null>(null);
@@ -36,25 +36,25 @@ export function DelegationPicker({ delegates }: { delegates: DelegateOption[] })
       setChoice(null);
       setSending({ status: 'done', tx: reply.data.tx, name: target.name });
     } else if (reply.retryAfterSeconds !== undefined) {
-      setSending({ status: 'refused', message: `Une autre transaction est en cours : réessayez dans ${reply.retryAfterSeconds} s.` });
+      setSending({ status: 'refused', message: `Another transaction is in progress: retry in ${reply.retryAfterSeconds} s.` });
     } else {
-      setSending({ status: 'refused', message: `Délégation impossible : ${reply.error}.` });
+      setSending({ status: 'refused', message: `Delegation failed: ${reply.error}.` });
     }
   }
 
   return (
     <div className='flex flex-col gap-3'>
-      <Label.Root htmlFor='delegate'>Délégué qui porte les voix de la détentrice de démo</Label.Root>
+      <Label.Root htmlFor='delegate'>Delegate carrying the demo holder’s votes</Label.Root>
       <div className='flex flex-wrap items-center gap-3'>
         <div className='w-80'>
           <Select.Root value={selected} onValueChange={setChoice}>
             <Select.Trigger id='delegate'>
-              <Select.Value placeholder={current === null ? 'Lecture sur la chaîne…' : 'Choisir un délégué'} />
+              <Select.Value placeholder={current === null ? 'Reading the chain…' : 'Choose a delegate'} />
             </Select.Trigger>
             <Select.Content>
               {delegates.map((d) => (
                 <Select.Item key={d.key} value={d.key}>
-                  {d.name} : réserve minimale {d.minimumMonths} mois
+                  {d.name}: minimum reserve of {d.minimumMonths} months
                 </Select.Item>
               ))}
             </Select.Content>
@@ -63,25 +63,25 @@ export function DelegationPicker({ delegates }: { delegates: DelegateOption[] })
         {BACKEND_URL && (
           <Button.Root variant='primary' mode='filled' size='small' disabled={!changed || sending.status === 'sending'} onClick={submit}>
             {sending.status === 'sending' && <Button.Icon as={RiLoader4Line} className='animate-spin' />}
-            {sending.status === 'sending' ? 'Transaction en cours…' : 'Changer de délégué'}
+            {sending.status === 'sending' ? 'Transaction in progress…' : 'Change delegate'}
           </Button.Root>
         )}
       </div>
       <p className='text-paragraph-sm text-text-sub-600' role='status'>
         {sending.status === 'done' ? (
           <>
-            Voix déléguées à {sending.name} (
+            Votes delegated to {sending.name} (
             <a className='underline underline-offset-2' href={HASHSCAN_TX(sending.tx)} target='_blank' rel='noreferrer'>
-              transaction confirmée
+              confirmed transaction
             </a>
-            ). Effet au prochain snapshot : le scrutin en cours garde ses poids, le prochain suivra ce choix.
+            ). Takes effect at the next snapshot: the current ballot keeps its weights, the next one follows this choice.
           </>
         ) : sending.status === 'refused' ? (
           sending.message
         ) : currentOption ? (
-          `Actuellement : ${currentOption.name}. Un changement prend effet au prochain scrutin ; le scrutin en cours conserve les poids du snapshot.`
+          `Currently: ${currentOption.name}. A change takes effect at the next ballot; the current ballot keeps the snapshot weights.`
         ) : (
-          'Le scrutin en cours conserve les poids du snapshot. Un changement prend effet au prochain scrutin.'
+          'The current ballot keeps the snapshot weights. A change takes effect at the next ballot.'
         )}
       </p>
     </div>
