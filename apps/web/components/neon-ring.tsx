@@ -1,53 +1,61 @@
 'use client';
 
 // The calorimeter ring drawn on a canvas: an orbiting dot field behind, the recorded split as a neon tube with light
-// flowing inside it like a liquid, the split the mandates expected as a dashed inner ring, and an ink band wherever
-// the two disagree. The ring stays anchored: Against starts at 12 o'clock and runs clockwise, the 50 % mark sits at 6.
-// Ballot changes sweep every boundary to its new place; under "reduce motion" the ring is drawn once, still.
+// flowing inside it like a liquid, and under each delegate's stretch a dashed inner ring with the vote its own mandate
+// required. A vote that broke its mandate is flagged outside the tube by a red arc, labelled with the delegate and its
+// weight; the tube itself is never tinted, so it always shows the true split. The ring stays anchored: Against starts
+// at 12 o'clock and runs clockwise, the 50 % mark sits at 6. A new ballot fills the ring clockwise, then the flags
+// appear; under "reduce motion" the ring is drawn once, still.
 import * as React from 'react';
 
-export type Fractions = { against: number; for: number; abstain: number }; // shares of a turn; all 0 when no vote
+export type Side = 'against' | 'for' | 'abstain';
+/** One delegate's confirmed vote: its recorded side, the side its mandate required, and its share of the turn. */
+export type Part = { side: Side; expected: Side; share: number; name: string; weight: string };
 
 export const RING = { W: 760, H: 580, CX: 380, CY: 285, R: 212, RS: 30, GR: 168 } as const;
 const { W, H, CX, CY, R, RS, GR } = RING;
 const TAU = Math.PI * 2;
 const GAP = 0.014 * TAU;
-const SWEEP_MS = 900;
-const ORDER = ['against', 'for', 'abstain'] as const;
-type Side = (typeof ORDER)[number];
+const FILL_MS = 900;
+const OUT = R + RS / 2; // outer edge of the tube
+const RO = OUT + 20; // radius of the red flag arc
+const ORDER: Side[] = ['against', 'for', 'abstain'];
+const LABEL: Record<Side, string> = { against: 'Against', for: 'For', abstain: 'Abstain' };
 type RGB = [number, number, number];
-type Palette = Record<Side | 'ink' | 'line', RGB> & { mono: string };
+type Palette = Record<Side | 'ink' | 'line' | 'diverge' | 'ground', RGB> & { mono: string; sans: string };
+type Stretch = { side: Side; expected: Side; start: number; end: number; name: string; weight: string };
 type Segment = { side: Side; start: number; end: number };
 
 const ang = (th: number) => -Math.PI / 2 + th; // th: radians clockwise from 12 o'clock
 const rgba = (c: RGB, a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 const toWhite = (c: RGB, k: number): RGB => [0, 1, 2].map((i) => Math.round(c[i] + (255 - c[i]) * k)) as RGB;
 const ease = (p: number) => 1 - Math.pow(1 - p, 4);
-const ZERO: Fractions = { against: 0, for: 0, abstain: 0 };
+const point = (r: number, th: number) => [CX + r * Math.cos(ang(th)), CY + r * Math.sin(ang(th))] as const;
 
-function segments(fr: Fractions): Segment[] {
-  const out: Segment[] = [];
+/** Lays the delegates around the turn, grouped by recorded side (Against, For, Abstain), scaled by the fill progress. */
+function layout(parts: Part[], fill: number): Stretch[] {
+  const out: Stretch[] = [];
   let cursor = 0;
   for (const side of ORDER) {
-    const len = fr[side] * TAU;
-    if (len > 1e-4) out.push({ side, start: cursor, end: cursor + len });
-    cursor += len;
+    for (const p of parts) {
+      if (p.side !== side || p.share <= 1e-4) continue;
+      const len = p.share * TAU * fill;
+      out.push({ ...p, start: cursor, end: cursor + len });
+      cursor += len;
+    }
   }
   return out;
 }
 
-/** Stretches of the turn whose recorded side differs from the expected side. */
-function mismatch(recorded: Fractions, expected: Fractions) {
-  const spans: { start: number; end: number }[] = [];
-  for (const r of segments(recorded)) {
-    for (const e of segments(expected)) {
-      if (r.side === e.side) continue;
-      const start = Math.max(r.start, e.start);
-      const end = Math.min(r.end, e.end);
-      if (end - start > 0.003) spans.push({ start, end });
-    }
+/** Merges neighbouring stretches that share a side: one tube per side, one dashed run per expected side. */
+function merge(stretches: Stretch[], key: 'side' | 'expected'): Segment[] {
+  const out: Segment[] = [];
+  for (const s of stretches) {
+    const last = out[out.length - 1];
+    if (last && last.side === s[key] && Math.abs(last.end - s.start) < 1e-6) last.end = s.end;
+    else out.push({ side: s[key], start: s.start, end: s.end });
   }
-  return spans;
+  return out;
 }
 
 // Brightness along the tube: smooth travelling waves, three layers across its width (no particles).
@@ -63,6 +71,15 @@ function arc(ctx: CanvasRenderingContext2D, r: number, a: number, b: number) {
   ctx.arc(CX, CY, r, ang(a), ang(b));
 }
 
+function radial(ctx: CanvasRenderingContext2D, th: number, r1: number, r2: number) {
+  const [x1, y1] = point(r1, th);
+  const [x2, y2] = point(r2, th);
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
 function readPalette(): Palette {
   const css = getComputedStyle(document.documentElement);
   const probe = document.createElement('canvas').getContext('2d')!;
@@ -74,17 +91,33 @@ function readPalette(): Palette {
     const m = v.match(/[\d.]+/g) ?? ['0', '0', '0'];
     return [Number(m[0]), Number(m[1]), Number(m[2])];
   };
+  const body = getComputedStyle(document.body);
   return {
     for: rgb('--color-for', '#6fa3e0'),
     against: rgb('--color-against', '#e0a84f'),
-    abstain: rgb('--color-steel', '#8fa3ba'),
-    ink: rgb('--color-ink', '#e8ecf1'),
-    line: rgb('--color-line', '#1c2633'),
-    mono: getComputedStyle(document.body).getPropertyValue('--font-mono').trim() || 'ui-monospace, monospace',
+    abstain: rgb('--color-steel', '#8fa6c6'),
+    ink: rgb('--color-ink', '#e8eef6'),
+    line: rgb('--color-line', '#18253a'),
+    diverge: rgb('--color-diverge', '#f0505f'),
+    ground: rgb('--color-ground', '#05080e'),
+    mono: body.getPropertyValue('--font-mono').trim() || 'ui-monospace, monospace',
+    sans: body.getPropertyValue('--font-sans').trim() || 'ui-sans-serif, system-ui, sans-serif',
   };
 }
 
-function draw(ctx: CanvasRenderingContext2D, t: number, recorded: Fractions, expected: Fractions, pal: Palette) {
+/** Where to write a flag's label: on its arc, away from the corner readouts and the 50 % mark. */
+function labelAngle(s: Stretch) {
+  for (const k of [0.5, 0.68, 0.32, 0.85, 0.15]) {
+    const th = s.start + (s.end - s.start) * k;
+    const [x, y] = point(RO + 16, th);
+    if (y < 150 || y > H - 60) continue;
+    if (y > H - 150 && Math.abs(x - CX) < 110) continue;
+    return th;
+  }
+  return null;
+}
+
+function draw(ctx: CanvasRenderingContext2D, t: number, parts: Part[], fill: number, pal: Palette, labels: boolean) {
   // Orbiting dot field, kept clear of the tube so its glow stays clean and dimmed in the centre.
   for (let k = 0, r = 110; r < 440; r += 18, k++) {
     if (Math.abs(r - R) < 46 || Math.abs(r - GR) < 12) continue;
@@ -95,9 +128,7 @@ function draw(ctx: CanvasRenderingContext2D, t: number, recorded: Fractions, exp
     ctx.fillStyle = rgba(pal.abstain, (0.42 - (r - 110) / 1100) * fade);
     ctx.beginPath();
     for (let i = 0; i < n; i++) {
-      const th = (i / n) * TAU + t * speed;
-      const x = CX + r * Math.cos(ang(th));
-      const y = CY + r * Math.sin(ang(th));
+      const [x, y] = point(r, (i / n) * TAU + t * speed);
       if (x < -4 || x > W + 4 || y < -4 || y > H + 4) continue;
       ctx.moveTo(x + 1.3, y);
       ctx.arc(x, y, 1.3, 0, TAU);
@@ -105,17 +136,19 @@ function draw(ctx: CanvasRenderingContext2D, t: number, recorded: Fractions, exp
     ctx.fill();
   }
 
-  const rec = segments(recorded);
+  const stretches = layout(parts, fill);
+  const rec = merge(stretches, 'side');
   const gap = rec.length > 1 ? GAP : 0;
 
-  if (rec.length === 0) {
+  if (rec.length === 0 || fill < 1) {
     ctx.strokeStyle = rgba(pal.line, 1);
     ctx.lineWidth = RS;
-    arc(ctx, R, 0, TAU);
+    arc(ctx, R, rec.length ? rec[rec.length - 1].end : 0, TAU);
     ctx.stroke();
   }
 
-  // Neon tube per side: two glow passes (the fade), then the body as conic gradients lit by the liquid.
+  // Neon tube, one per recorded side and never split inside a side: two glow passes (the fade), then the body as
+  // conic gradients lit by the liquid.
   for (const s of rec) {
     const a = s.start + gap / 2;
     const b = s.end - gap / 2;
@@ -157,94 +190,97 @@ function draw(ctx: CanvasRenderingContext2D, t: number, recorded: Fractions, exp
     }
   }
 
-  // Inner ring: what the mandates expected, dashes flowing.
-  const exp = segments(expected);
+  // Inner ring: under each delegate's votes, what its mandate required. Dashes flow; their phase is tied to the
+  // absolute angle so a run redrawn on top lines up with the run beneath. Unmet requirements are drawn at full strength.
+  const exp = merge(stretches, 'expected');
   const egap = exp.length > 1 ? GAP : 0;
+  const flags = stretches.filter((s) => s.side !== s.expected);
+  const dashes = (a: number, b: number, color: RGB, alpha: number, blur: number) => {
+    if (b <= a) return;
+    ctx.lineDashOffset = -t * 16 + a * GR;
+    ctx.shadowColor = rgba(color, Math.min(1, alpha));
+    ctx.shadowBlur = blur;
+    ctx.strokeStyle = rgba(color, alpha);
+    arc(ctx, GR, a, b);
+    ctx.stroke();
+  };
   ctx.save();
   ctx.lineWidth = 6;
   ctx.setLineDash([10, 6]);
-  ctx.lineDashOffset = -t * 16;
-  if (exp.length === 0) {
-    ctx.strokeStyle = rgba(pal.line, 1);
-    arc(ctx, GR, 0, TAU);
-    ctx.stroke();
-  }
-  ctx.shadowBlur = 8;
-  for (const s of exp) {
-    if (s.end - egap / 2 <= s.start + egap / 2) continue;
-    ctx.shadowColor = rgba(pal[s.side], 0.6);
-    ctx.strokeStyle = rgba(pal[s.side], 0.75);
-    arc(ctx, GR, s.start + egap / 2, s.end - egap / 2);
-    ctx.stroke();
-  }
+  if (exp.length === 0) dashes(0, TAU, pal.line, 1, 0);
+  for (const s of exp) dashes(s.start + egap / 2, s.end - egap / 2, pal[s.side], flags.length ? 0.6 : 0.75, 8);
+  const edge = (th: number) => exp.length > 1 && exp.some((e) => Math.abs(e.start - th) < 1e-6 || Math.abs(e.end - th) < 1e-6);
+  for (const s of flags) dashes(s.start + (edge(s.start) ? egap / 2 : 0), s.end - (edge(s.end) ? egap / 2 : 0), pal[s.expected], 1, 14);
   ctx.restore();
 
-  // Disagreement: an ink band between the rings, bracketed at both ends.
-  const MR = (GR + 3 + R - RS / 2) / 2;
-  ctx.save();
-  ctx.strokeStyle = rgba(pal.ink, 0.95);
-  ctx.shadowColor = rgba(pal.ink, 0.6);
-  ctx.shadowBlur = 10;
-  for (const span of mismatch(recorded, expected)) {
-    ctx.lineWidth = 5;
-    arc(ctx, MR, span.start, span.end);
-    ctx.stroke();
-    ctx.lineWidth = 2;
-    for (const at of [span.start, span.end]) {
-      const x = Math.cos(ang(at));
-      const y = Math.sin(ang(at));
-      ctx.beginPath();
-      ctx.moveTo(CX + (GR + 3) * x, CY + (GR + 3) * y);
-      ctx.lineTo(CX + (R - RS / 2) * x, CY + (R - RS / 2) * y);
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-
-  // Seams at every boundary, and the 50 % majority mark.
+  // Seams where the recorded side changes (never inside a side), and the 50 % majority mark.
   ctx.save();
   ctx.strokeStyle = rgba(pal.ink, 1);
   ctx.shadowColor = rgba(pal.ink, 0.8);
   ctx.shadowBlur = 8;
   ctx.lineWidth = 2;
-  if (rec.length > 1) {
-    for (const s of rec) {
-      const x = Math.cos(ang(s.start));
-      const y = Math.sin(ang(s.start));
-      ctx.beginPath();
-      ctx.moveTo(CX + (GR - 8) * x, CY + (GR - 8) * y);
-      ctx.lineTo(CX + (R + RS / 2 + 18) * x, CY + (R + RS / 2 + 18) * y);
-      ctx.stroke();
-    }
-  }
+  if (rec.length > 1) for (const s of rec) radial(ctx, s.start, GR - 8, OUT + 18);
   ctx.shadowBlur = 0;
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(CX, CY + R + RS / 2 + 8);
-  ctx.lineTo(CX, CY + R + RS / 2 + 28);
+  ctx.moveTo(CX, CY + OUT + 8);
+  ctx.lineTo(CX, CY + OUT + 28);
   ctx.stroke();
   ctx.fillStyle = rgba(pal.abstain, 1);
   ctx.font = `16px ${pal.mono}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('50 %', CX, CY + R + RS / 2 + 46);
+  ctx.fillText('50 %', CX, CY + OUT + 46);
+  ctx.restore();
+
+  // Broken mandates: a red arc outside the tube over the delegate's votes, ticked at both ends and labelled. It
+  // appears once the ring has filled, so the eye reads the split first and the problem second.
+  const show = Math.max(0, (fill - 0.75) / 0.25);
+  if (show === 0) return;
+  ctx.save();
+  ctx.globalAlpha = show;
+  for (const s of flags) {
+    const a = s.start + 0.01;
+    const b = s.end - 0.01;
+    if (b <= a) continue;
+    ctx.strokeStyle = rgba(pal.diverge, 1);
+    ctx.shadowColor = rgba(pal.diverge, 0.9);
+    ctx.shadowBlur = 16;
+    ctx.lineCap = 'butt';
+    ctx.lineWidth = 6;
+    arc(ctx, RO, a, b);
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    radial(ctx, a, OUT + 8, RO + 9);
+    radial(ctx, b, OUT + 8, RO + 9);
+
+    const th = labels ? labelAngle(s) : null;
+    if (th === null) continue;
+    const [x, y] = point(RO + 16, th);
+    ctx.shadowBlur = 0;
+    ctx.textAlign = Math.cos(ang(th)) >= 0 ? 'left' : 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = rgba(pal.diverge, 1);
+    ctx.font = `600 16px ${pal.sans}`;
+    ctx.fillText(`${s.name} · ${s.weight}`, x, y - 10);
+    ctx.fillStyle = rgba(pal.abstain, 1);
+    ctx.font = `14px ${pal.sans}`;
+    ctx.fillText(`expected ${LABEL[s.expected]}`, x, y + 10);
+  }
   ctx.restore();
 }
 
-export function NeonRing({ recorded, expected, className }: { recorded: Fractions; expected: Fractions; className?: string }) {
+export function NeonRing({ parts, className }: { parts: Part[]; className?: string }) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
-  // Sweep state: where each ring starts from, where it goes, and when the move began.
-  const motion = React.useRef({ from: { rec: ZERO, exp: ZERO }, to: { rec: ZERO, exp: ZERO }, at: 0, shown: { rec: ZERO, exp: ZERO } });
+  // Fill state: the parts on show and when they started filling the ring.
+  const motion = React.useRef({ parts, at: 0 });
   const redraw = React.useRef<() => void>(() => {});
 
-  const key = `${recorded.against},${recorded.for},${recorded.abstain}|${expected.against},${expected.for},${expected.abstain}`;
+  const key = parts.map((p) => `${p.name}:${p.side}:${p.expected}:${p.share.toFixed(5)}`).join('|');
   React.useEffect(() => {
-    const m = motion.current;
-    m.from = m.shown;
-    m.to = { rec: recorded, exp: expected };
-    m.at = performance.now();
+    motion.current = { parts, at: performance.now() };
     redraw.current();
-    // `key` stands for the six fractions.
+    // `key` stands for the parts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
@@ -254,25 +290,20 @@ export function NeonRing({ recorded, expected, className }: { recorded: Fraction
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    // Phones crop the ring's side margins: the flag stays, its label moves to the caption and the rows below.
+    const narrow = window.matchMedia('(max-width: 639.98px)');
     const palette = readPalette();
     let scale = 1;
     let frame = 0;
     let visible = true;
 
-    const lerp = (a: Fractions, b: Fractions, p: number): Fractions => ({
-      against: a.against + (b.against - a.against) * p,
-      for: a.for + (b.for - a.for) * p,
-      abstain: a.abstain + (b.abstain - a.abstain) * p,
-    });
-
     const paint = (now: number) => {
       const m = motion.current;
-      const p = reduce.matches ? 1 : ease(Math.min(1, (now - m.at) / SWEEP_MS));
-      m.shown = { rec: lerp(m.from.rec, m.to.rec, p), exp: lerp(m.from.exp, m.to.exp, p) };
+      const fill = reduce.matches ? 1 : ease(Math.min(1, (now - m.at) / FILL_MS));
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      draw(ctx, reduce.matches ? 0 : now / 1000, m.shown.rec, m.shown.exp, palette);
+      draw(ctx, reduce.matches ? 0 : now / 1000, m.parts, fill, palette, !narrow.matches);
     };
     const loop = (now: number) => {
       paint(now);
@@ -298,8 +329,9 @@ export function NeonRing({ recorded, expected, className }: { recorded: Fraction
       if (visible) redraw.current();
     });
     viewObserver.observe(canvas);
-    const onReduce = () => redraw.current();
-    reduce.addEventListener('change', onReduce);
+    const onChange = () => redraw.current();
+    reduce.addEventListener('change', onChange);
+    narrow.addEventListener('change', onChange);
     resize();
     start();
 
@@ -307,7 +339,8 @@ export function NeonRing({ recorded, expected, className }: { recorded: Fraction
       cancelAnimationFrame(frame);
       sizeObserver.disconnect();
       viewObserver.disconnect();
-      reduce.removeEventListener('change', onReduce);
+      reduce.removeEventListener('change', onChange);
+      narrow.removeEventListener('change', onChange);
     };
   }, []);
 

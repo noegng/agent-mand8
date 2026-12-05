@@ -27,7 +27,7 @@ export function External({ href, children, className }: { href: string; children
 export function VerdictChip({ status }: { status: Verdict['status'] }) {
   const ui = {
     faithful: { label: 'Faithful to mandate', Icon: RiCheckLine, cls: 'border-accent/50 text-ink [&>svg]:text-accent' },
-    divergent: { label: 'Divergent', Icon: RiErrorWarningLine, cls: 'border-ink bg-ink text-ground' },
+    divergent: { label: 'Broke its mandate', Icon: RiErrorWarningLine, cls: 'border-diverge bg-diverge text-ground' },
     pending: { label: 'Verification pending', Icon: RiTimeLine, cls: 'border-dashed border-steel/60 text-steel' },
   }[status];
   return (
@@ -65,7 +65,7 @@ export function DelegateRows({ view }: { view: BallotView }) {
             key={i}
             className={cn(
               'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-lg border bg-panel-2 px-4 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]',
-              verdict.status === 'divergent' ? 'border-ink/70' : 'border-line',
+              verdict.status === 'divergent' ? 'border-diverge/70 bg-[linear-gradient(90deg,color-mix(in_srgb,var(--color-diverge)_9%,transparent),transparent_55%)]' : 'border-line',
             )}
           >
             <Swatch side={verdict.recorded.vote} className='size-4 rounded-full' />
@@ -83,7 +83,8 @@ export function DelegateRows({ view }: { view: BallotView }) {
                 <span className='ml-2 font-mono text-ink'>{fmtWeight(BigInt(verdict.recorded.weight))}</span>
               </span>
               <span className='text-[12px] text-steel' title={`Mandate: ${reserve}`}>
-                expected <b className='font-semibold text-ink'>{voteLabel[verdict.expected]}</b> · {clauseLabel[verdict.clause]}
+                expected <b className={cn('font-semibold', verdict.status === 'divergent' ? 'text-diverge' : 'text-ink')}>{voteLabel[verdict.expected]}</b> ·{' '}
+                {clauseLabel[verdict.clause]}
               </span>
             </div>
             <div className='col-span-3 flex items-center justify-between gap-3 sm:col-span-1 sm:flex-col sm:items-end sm:gap-1'>
@@ -131,9 +132,7 @@ export function BallotDetails({ view }: { view: BallotView }) {
                     <span className='font-mono text-[34px] leading-none text-ink'>{mandate.minimumMonths}</span>
                     <span className='text-ink'>months of reserve</span>
                   </p>
-                  <p className='text-[13px] leading-relaxed text-steel'>
-                    kept after any commitment. Missing evidence or a report older than 30 days: reasoned abstention.
-                  </p>
+                  <p className='text-[13px] leading-relaxed text-steel'>kept after any commitment, or it abstains</p>
                   <p className='border-t border-line pt-3 font-mono text-[12px] text-steel'>
                     HCS{' '}
                     {live ? (

@@ -91,16 +91,16 @@ export function DelegationPicker({ delegates }: { delegates: DelegateOption[] })
               <a className='underline' href={HASHSCAN_TX(sending.tx)} target='_blank' rel='noreferrer'>
                 confirmed transaction
               </a>
-              ). Takes effect at the next snapshot: the current ballot keeps its weights, the next one follows this choice.
+              ), applies from the next ballot
             </>
           ) : sending.status === 'refused' ? (
             sending.message
           ) : current === null ? (
             'Reading the current delegate on chain…'
           ) : !changed && currentOption ? (
-            `${currentOption.name} already carries the votes: pick the other delegate to move them. A change takes effect at the next snapshot.`
+            `${currentOption.name} carries the votes now`
           ) : (
-            'A change takes effect at the next snapshot; the current ballot keeps its weights.'
+            'Applies from the next ballot'
           )}
         </p>
       </div>

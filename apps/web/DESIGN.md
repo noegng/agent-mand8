@@ -16,6 +16,7 @@ colors:
   cta-ink: "#05080e"
   for: "#6fa3e0"
   against: "#e0a84f"
+  diverge: "#f0505f"
 typography:
   display:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
@@ -50,9 +51,8 @@ typography:
     fontWeight: 500
   readout-label:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "12px"
-    fontWeight: 600
-    letterSpacing: "0.14em"
+    fontSize: "14px"
+    fontWeight: 500
   figure-xl:
     fontFamily: "JetBrains Mono, ui-monospace, monospace"
     fontSize: "52px"
@@ -126,7 +126,7 @@ components:
     padding: "0 10px"
     height: "28px"
   chip-divergent:
-    backgroundColor: "{colors.ink}"
+    backgroundColor: "{colors.diverge}"
     textColor: "{colors.ground}"
     typography: "{typography.label}"
     rounded: "{rounded.full}"
@@ -162,7 +162,7 @@ components:
 
 **Creative North Star: "The Event Display"**
 
-The page is a particle-detector readout, not a dashboard: one calorimeter ring sits in an app panel and shows where the votes went, while a dashed ghost ring inside it shows where the published mandates said they should go. Faithful means the two rings align; divergence is a bracketed ink band in the gap between them. The ring is the page's wow factor: a neon tube with light flowing inside it, over a slowly orbiting dot field. Everything else on the page (nav, chips, cards, section prose) is a quiet SaaS frame around that instrument and defers to it.
+The page is a particle-detector readout, not a dashboard: one calorimeter ring sits in an app panel and shows where the votes went, while a dashed ghost ring inside it shows where the published mandates said they should go. Faithful means the two rings align; a vote that broke its mandate is flagged by a red arc outside the tube, named and weighed. The ring is the page's wow factor: a neon tube with light flowing inside it, over a slowly orbiting dot field. Everything else on the page (nav, chips, cards, section prose) is a quiet SaaS frame around that instrument and defers to it.
 
 The world is a dark, slightly blue-shifted steel: a near-black ground with a faint radial fade toward a cooler dark at the top right and a soft blue glow behind the ring, panels one step lighter, hairlines in two strengths, and a single light ink for figures, primary actions and the strongest marks. One blue, the same as the For side of the ring, is the accent. The two sides of a vote share one design and differ by colour only: blue For, amber Against. Density is moderate: large figures, generous section rhythm, compact rows inside the panel.
 
@@ -180,7 +180,7 @@ Motion lives in the instrument only: the dot field orbits slowly, light flows in
 A cool, slightly blue near-black ladder with one light ink, one blue accent that echoes the ring, and amber reserved for the Against side.
 
 ### Primary
-- **Instrument Ink** (`ink`, `cta`): figures, headings, the 50 % mark, seams, the divergence band, primary buttons (`cta` fill, `cta-ink` text), the active segmented option, the divergent chip and text selection. The strongest mark on the page is always ink.
+- **Instrument Ink** (`ink`, `cta`): figures, headings, the 50 % mark, seams, primary buttons (`cta` fill, `cta-ink` text), the active segmented option and text selection. The strongest mark on the page is always ink.
 
 ### Secondary
 - **Signal Blue** (`accent`, `for`): the For side of the ring and its swatches, focus rings, link underline on hover, step numbers, the faithful chip border and icon, the selected radio dot, the glow behind the ring (`glow`, 14 % alpha).
@@ -199,9 +199,11 @@ A cool, slightly blue near-black ladder with one light ink, one blue accent that
 - **Hair** (`hair`): stronger hairlines: secondary button border, link underline colour, scrollbar thumb, idle radio rings.
 
 ### Named Rules
-**The No White Ground Rule.** The ground is `ground` fading to `ground-2`. No section, card or modal may use a light background; light fills are reserved for small ink controls (buttons, active segment, divergent chip).
+**The No White Ground Rule.** The ground is `ground` fading to `ground-2`. No section, card or modal may use a light background; light fills are reserved for small ink controls (buttons, active segment).
 
-**The Same Design, Two Colours Rule.** Against and For are drawn identically (same tube, same glow, same swatch shape) and differ only by colour: amber Against, blue For, steel Abstain. The pair keeps a clear lightness gap so it still reads for colour-blind visitors. Verdicts never use these colours: faithful, divergent and pending stay ink/steel chips. No red/green.
+**The Same Design, Two Colours Rule.** Against and For are drawn identically (same tube, same glow, same swatch shape) and differ only by colour: amber Against, blue For, steel Abstain. The pair keeps a clear lightness gap so it still reads for colour-blind visitors. Verdicts never use these colours: faithful and pending stay ink/steel chips.
+
+**The One Red Rule.** `diverge` (#f0505f, a pink-leaning red that never reads as the amber of Against) means one thing only: a vote that broke its mandate. It marks the flag arc outside the ring, its label, the expected readout that names the delegate, the verdict caption, the legend key, the divergent row border and the filled "Broke its mandate" chip. It never tints the tube, so the ring always shows the true split; on a ballot where every vote is faithful, no red appears anywhere. No green.
 
 **The Live Is Rare Rule.** `live` marks only something happening now (agents running, a live ballot). If nothing is live, the colour is absent from the screen.
 
@@ -220,7 +222,7 @@ A cool, slightly blue near-black ladder with one light ink, one blue accent that
 - **Body lead** (400, 17–18px, relaxed 1.625, steel, max 46–52ch): section intros and the hero subhead.
 - **Body** (400, 13–15px, steel): status lines, notes, card body, captions.
 - **Label** (500, 12px): chip text, fact terms.
-- **Readout label** (600, 12px, 0.14em, uppercase, steel): only the side names (Against / For / Abstain) attached to the ring readouts, always with a texture swatch.
+- **Readout label** (500, 14px, sentence case, steel): only the side names (Against / For / Abstain) attached to the ring readouts, always with a flat swatch (no glow).
 - **Figures** (JetBrains Mono 400): ring total 52px, side readouts 44px, mandate months 34px, proposal facts 26px, inline weights at body size; ids, ENS names, HCS topics and receipts at 11–13px.
 
 ### Named Rules
@@ -255,7 +257,7 @@ Gently rounded rectangles with a strict radius ladder: 6px for buttons and segme
 ## Components
 
 ### Calorimeter Ring (signature)
-The instrument, drawn on a canvas (`components/neon-ring.tsx`) under HTML text. Outer ring (r 212, width 30) is the recorded split as a neon tube: two glow passes (blur 46 and 18, additive) for the fade, then a body of three lanes whose brightness comes from slow travelling waves rendered as conic gradients, so light flows through it like a liquid, with a whiter core lane. No dots are visible in the tube. The inner ring (r 168, width 6, dashes 10/6 flowing) is the split the mandates expected. Arcs run clockwise from twelve o'clock in the fixed order Against, For, Abstain; the ring never rotates, so the start seam stays at twelve and the 50 % mark at six. Behind it, a field of steel dots orbits on concentric circles in alternating directions, kept clear of the tube and dimmed in the centre. Where the two rings disagree, a 5px ink band runs in the gap between them, bracketed by radial ink ticks; the readout of the expected side then shows "expected N" with the diverging delegate names. The centre shows the total weight in mono over a steel caption (HTML). The figcaption carries the verdict sentence and a legend. The wrapper has the full text summary as its accessible label; the canvas is hidden from assistive tech.
+The instrument, drawn on a canvas (`components/neon-ring.tsx`) under HTML text. Outer ring (r 212, width 30) is the recorded split as a neon tube: two glow passes (blur 46 and 18, additive) for the fade, then a body of three lanes whose brightness comes from slow travelling waves rendered as conic gradients, so light flows through it like a liquid, with a whiter core lane. No dots are visible in the tube. The inner ring (r 168, width 6, dashes 10/6 flowing) is laid out delegate by delegate under the tube: under each delegate's votes it shows the side that delegate's mandate required. Arcs run clockwise from twelve o'clock in the fixed order Against, For, Abstain; the ring never rotates, so the start seam stays at twelve and the 50 % mark at six. Behind it, a field of steel dots orbits on concentric circles in alternating directions, kept clear of the tube and dimmed in the centre. A vote that broke its mandate is flagged outside the tube: a 6px `diverge` arc at r 247 over that delegate's votes, ticked at both ends (ticks never enter the tube), labelled "Name · weight / expected Side" on wide screens (the label is dropped under 640px, where the ring's margins are cropped, and the caption carries it). The inner dashes under it are drawn at full strength, the rest at 60 %. The tube is never split inside a side and never tinted. The flag fades in after the ring has filled (900ms easeOutQuart from twelve o'clock), so the split reads first and the problem second. The readout of the expected side shows "expected N · Name" in `diverge`. The centre shows the total weight in mono over a steel caption (HTML). The figcaption carries the verdict sentence and a legend. The wrapper has the full text summary as its accessible label; the canvas is hidden from assistive tech.
 - **Motion:** on ballot change every boundary sweeps to its new place over 900ms (ease-out quart). The flow, the dashes and the orbit run continuously while the ring is on screen and pause off screen. Under reduced motion the ring is drawn once, still, and changes apply instantly.
 
 ### Buttons
@@ -270,7 +272,7 @@ A `panel` track with a `line` border, 8px radius and 4px padding holding 40px op
 
 ### Chips
 - **Verdict, faithful:** pill, 28px, steel border at 60 %, ink text, check icon.
-- **Verdict, divergent:** pill, ink fill and border, ground text, warning icon. The only inverted chip.
+- **Verdict, divergent:** "Broke its mandate", pill, `diverge` fill and border, ground text, warning icon. The only filled chip.
 - **Verdict, pending:** pill, dashed steel border at 60 %, steel text, clock icon.
 - **State (Replay / Live / Transaction pending / Local demo data):** pill, 28px; `hair` border and steel text, or `live` border at 60 % and ink text with a `live` dot when live.
 - **Status (agents):** pill, 32px, `line` border, steel text, a dot in `live` (running), `hair` (stopped) or `line` (connecting).
@@ -279,7 +281,7 @@ A `panel` track with a `line` border, 8px radius and 4px padding holding 40px op
 ### Cards / Containers
 - **Instrument panel:** `panel`, 16px radius, `line` border, the instrument lift shadow, a header strip (mono proposal id, state chip) separated by a `line` rule.
 - **Cards:** `panel`, 12px radius, `line` border, 20px padding, no shadow (mandate cards, proposal card, delegate options).
-- **Delegate rows:** `panel-2`, 8px radius, 12px / 16px padding, `line` border; a divergent row's border strengthens to ink at 70 %; a pending row is dashed on 60 % panel-2.
+- **Delegate rows:** `panel-2`, 8px radius, 12px / 16px padding, `line` border; a divergent row's border turns `diverge` at 70 % over a faint `diverge` wash from the left, and its "expected" side is written in `diverge`; a pending row is dashed on 60 % panel-2.
 - **Notices:** loading notices are dashed `line` boxes with a spinner; the sources-down notice is `panel-2` with a steel border at 40 % and a Retry secondary button.
 
 ### Inputs / Fields
@@ -297,11 +299,11 @@ Underlined with a `hair` decoration and a 3px offset; external links add a 14px 
 - **Do** keep every surface on the ground / panel / panel-2 ladder with 1px `line` borders.
 - **Do** distinguish Against, For and Abstain by colour only (amber, blue, steel), with identical shapes, in that fixed clockwise order from twelve o'clock.
 - **Do** keep the For readout top-left and the Against readout top-right on every ballot.
-- **Do** mark disagreement between expected and recorded with the ink band bracketed between the two rings, and name the diverging delegate in the readout.
+- **Do** flag a broken mandate with the red arc outside the tube, naming the delegate and its weight, and keep the tube in its true colours.
 - **Do** keep motion inside the instrument (orbit, flow, a 900ms sweep on ballot change), pause it off screen, and honour `prefers-reduced-motion`.
 - **Do** set every checkable value in JetBrains Mono with tabular numerals.
 - **Do** put a HashScan or GitHub link beside every claim of proof.
-- **Do** keep the three verdict chips exactly as specified: faithful outline, divergent inverted ink, pending dashed.
+- **Do** keep the three verdict chips exactly as specified: faithful outline, divergent filled red, pending dashed.
 
 ### Don't:
 - **Don't** use a white or light page, section or card background.
