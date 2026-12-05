@@ -67,9 +67,9 @@ The web app imports it directly: there is no verifier URL to configure. The `app
 
 | Route | Effect | Response |
 |---|---|---|
-| `POST /api/ballots` | Opens a ballot "commit 30,000 of 100,000". **At most 1 ballot every 10 min.** | `201 { proposalId, snapshotSeconds, voteEnd, tx }`, or `429 { retryAfterSeconds }` |
-| `POST /api/delegation` body `{ "to": "reserve" \| "growth" }` | The holder moves her 60 votes (demo scene 5) | `200 { tx, to, effectiveFrom: "next-snapshot" }` |
-| `GET /api/status` | Agents running, last ballot, HBAR balance of the demo account | `200 { agents: "running" \| "stopped", lastBallot, hbar, governor }` |
+| `POST /api/ballots` | Opens a ballot "commit 30,000 of 100,000". **At most 1 ballot every 10 min, shared by all visitors.** | `201 { proposalId, snapshotSeconds, voteEnd, tx }`; `429 { retryAfterSeconds, lastBallot }` (the ballot already open, to show instead); `503 { error, paused: true }` when the demo is paused or the holder is below its HBAR floor |
+| `POST /api/delegation` body `{ "to": "reserve" \| "growth" }` | The holder moves her 60 votes (demo scene 5). Shared by all visitors | `200 { tx, to, effectiveFrom: "next-snapshot" }`; `429 { retryAfterSeconds }` while another transaction runs; `503 { error, paused: true }` below the holder floor |
+| `GET /api/status` | Agents, last ballot, balances, model budget (`docs/operations.md`) | `200 { agents: "running" \| "stopped", paused: string \| null, lastBallot, hbar, governor, lastVote, lastFailure, balances: { holder, reserve, growth }, balancesAt, model: { name, mode, callsToday, dailyCap, day }, limits }` |
 
 All keys stay on Railway. The browser sees none.
 

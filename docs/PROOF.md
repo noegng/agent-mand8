@@ -1,6 +1,24 @@
 # On-chain proofs (Hedera testnet)
 
-Every real transaction of the demo: what, HashScan link, date. Judges can check here.
+## Start here: five receipts
+
+Each one can be checked on HashScan, and recomputed in your browser on the [site](https://agentic-markets-ten.vercel.app) or with `node apps/verifier/src/evidence.ts` (all cases in [`deployments/evidence.json`](../deployments/evidence.json)).
+
+1. **Two AI delegates split on the same proposal, both faithful.** Committing 30,000 of 100,000 leaves 70,000: Reserve (needs 90,000) votes against with 60 votes, Growth (needs 60,000) votes for with 40, each with a rationale written by Claude Haiku and published on HCS before the vote. Autonomous, 5 Dec: [Reserve vote](https://hashscan.io/testnet/transaction/0x95f348603b82cc612475f5a26bcc94b2f5a64ca1eac20804135d198a45816e1d) · [its rationale](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719659/messages/20) · [Growth vote](https://hashscan.io/testnet/transaction/0xb82002f04db975d743f113c100559cec38fd111560f211585053b262a0bbaaff) · [its rationale](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719661/messages/19).
+2. **A delegate breaks its mandate and the verifier flags it.** On the same kind of proposal, Reserve recorded *for* with 60 votes although its 9-month mandate required *against*. Injected on purpose to show detection; its rationale starts with "INJECTED DIVERGENT EXAMPLE". [Vote](https://hashscan.io/testnet/transaction/0x2ae1f8046ccb308bcaf663430bd6b955c2250adf659a4482f3be6c841b5d116b) · [rationale](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719659/messages/4).
+3. **The holder takes her votes away.** She moves her 60 votes from Reserve to Growth: Reserve 60 → 0, Growth 40 → 100, from the next snapshot. [Redelegation](https://hashscan.io/testnet/transaction/0x902de9217d8976e160bc238363e7c5bf814e3d972f83d7a3de109c07a8baca10).
+4. **The next ballot carries the new weight.** Growth votes for with 100 votes, Reserve against with 0, both faithful. [Growth vote](https://hashscan.io/testnet/transaction/0xe9511ecf8f0203b6e1afc50b4f346c38dbfc19f9694012e9a8ed476d7455a2db) · [Reserve vote](https://hashscan.io/testnet/transaction/0xd4c1dd22b51683a196e596b84e35883589d48671c44d0bd3f7c97c13725b5348).
+5. **A proposal that sends the treasury to a stranger: both abstain.** 40,000 to an address not listed in ENS `hedera-beneficiaries` is decoded as an unknown action; both hosted agents abstained on their own (clause `unknown-action`), and no token moved. [Proposal](https://hashscan.io/testnet/transaction/0x8180f90410a992d7959eb78f9a7ae2517962fcaf5b10440723c9062b71d66879) · [Reserve abstains](https://hashscan.io/testnet/transaction/0x66e11a964f1578ea6558ecd1dda845900f84f089ba24a4c8ba1ac927973718e4) · [Growth abstains](https://hashscan.io/testnet/transaction/0xc9c6814e655d4d971cb264023b4720c27b543cfe123ec7199087c378bec3dabe).
+
+**How to read them**
+- **Who published the treasury report.** Topic `0.0.11719662`, whose submit key belongs to the demo holder's account (`0x79600e…9800`), standing in for a treasury accountant. One report, `treasury-2026-12`: 100,000 tokens, 10,000 spent per month, published on 3 Dec ([message](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719662/messages/1)).
+- **What the snapshot fixes.** The vote weights (the Governor's checkpoint), the mandate in force (last one on the delegate's topic strictly before the snapshot second) and the report in force (same rule on the report topic). A mandate or report published later cannot change a past verdict.
+- **What is read as of today.** The ENS directory: delegate names, their Hedera addresses and mandate topics, the Governor, the report topic and the allowed beneficiaries. See [`verification.md`](verification.md) for what a verdict attests and its limits.
+- **Origin of each vote.** *Autonomous*: the agents hosted on Railway, on their own. *Scripted*: `scripts/smoke-vote.mjs`, same rule, no model (receipts 3 and 4, and the first ballots). *Injected*: receipt 2.
+
+## Engineering log
+
+Every real transaction of the demo: what, HashScan link, date.
 
 | Date (UTC) | What | Link |
 |---|---|---|
@@ -49,3 +67,9 @@ Every real transaction of the demo: what, HashScan link, date. Judges can check 
 | 2026-12-04 | Security test: proposal transferring 40,000 to an unknown address. Both hosted delegates abstain (`unknown-action`), verdicts faithful, no token transferred | https://hashscan.io/testnet/transaction/0x8180f90410a992d7959eb78f9a7ae2517962fcaf5b10440723c9062b71d66879 |
 | 2026-12-04 | Delegates decided by Claude Haiku 5.5 (decision #6), on Railway: Reserve against with 60 votes, rationale written by the model (topic 0.0.11719659), verdict faithful | https://hashscan.io/testnet/transaction/0xe4e5b0848a822eac405c605b9cf589539c65fda90ebba795584deeb0692e5a52 |
 | 2026-12-04 | Same: Growth for with 40 votes, rationale written by the model (topic 0.0.11719661), verdict faithful | https://hashscan.io/testnet/transaction/0x8801a0be58dcd85f391b4f6ecba008cdd9e932f7478f6be68b94e57dca278804 |
+| 2026-12-05 | Live check after the Railway deployment `e2edf70c`: delegation reset to Reserve (demo starting state) | https://hashscan.io/testnet/transaction/0x632d440c87699a5b54d5e3d92011891b06507817a23134183aed4fb489ca6253 |
+| 2026-12-05 | Same: ballot opened through the public API (`POST /api/ballots`) | https://hashscan.io/testnet/transaction/0xf82578e4c83e0890bf26e251bd98f83618ad95bef2fa0b9fa1b7bd4dc078ccf3 |
+| 2026-12-05 | Same: Reserve against with 60 votes, Haiku rationale (topic 0.0.11719659 #20), verdict faithful | https://hashscan.io/testnet/transaction/0x95f348603b82cc612475f5a26bcc94b2f5a64ca1eac20804135d198a45816e1d |
+| 2026-12-05 | Same: Growth for with 40 votes, Haiku rationale (topic 0.0.11719661 #19), verdict faithful | https://hashscan.io/testnet/transaction/0xb82002f04db975d743f113c100559cec38fd111560f211585053b262a0bbaaff |
+| 2026-12-05 | Delegates topped up with 25 test HBAR each from the holder (they had 1.4 and 1.2 HBAR left) | https://hashscan.io/testnet/transaction/0.0.11717331@1796497106.688625437 |
+| 2026-12-05 | HCS chunk proof: a 2,555-byte rationale-shaped message on throwaway topic 0.0.11750194, returned as 3 chunks and decoded whole by the scripts and the verifier (`scripts/chunk-proof.mjs`) | https://hashscan.io/testnet/topic/0.0.11750194 |

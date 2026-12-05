@@ -1,8 +1,8 @@
 {
   "governor": "0xd94acd0193c970aee44a8c6c35d0e59f1fa30224",
   "ballots": [
-    { "label": "smoke", "proposalId": "80869698774789057348956972035815622312397384210062822267350993731805672925845", "note": "Réserve contre 60, Croissance pour 40" },
-    { "label": "divergent-injected", "proposalId": "78834373414272751636400674923658864895855522214078722384673110423599088421590", "note": "Exemple divergent injecté : Réserve vote pour malgré son mandat" },
-    { "label": "after-redelegation", "proposalId": "29459810007803098226759400017173178939830979348784323348457180817212720016198", "note": "Après redélégation : Croissance 100 voix, Réserve 0" }
+    { "label": "smoke", "proposalId": "80869698774789057348956972035815622312397384210062822267350993731805672925845", "note": "Reserve against with 60, Growth for with 40" },
+    { "label": "divergent-injected", "proposalId": "78834373414272751636400674923658864895855522214078722384673110423599088421590", "note": "Injected divergent example: Reserve votes for despite its mandate" },
+    { "label": "after-redelegation", "proposalId": "29459810007803098226759400017173178939830979348784323348457180817212720016198", "note": "After redelegation: Growth 100 votes, Reserve 0" }
   ]
 }
