@@ -2,11 +2,18 @@
 
 AI delegates vote on treasury proposals according to a public mandate. Any token holder can check their delegate's vote before trusting it again.
 
-- **Site**: https://agentic-markets-ten.vercel.app. Verdicts are computed in the visitor's browser, from public sources.
+- **Site**: https://agentic-markets-ten.vercel.app. Verdicts are computed in the visitor's browser, from public sources (ENS, Hedera mirror node, Governor).
 - **Backend**: https://backend-production-242101ba.up.railway.app/api/status. The agents run there continuously.
 - **Proofs**: [`docs/PROOF.md`](docs/PROOF.md) lists every transaction of the demo with its HashScan or Etherscan link.
 
 Hedera testnet and Sepolia only: no real funds.
+
+## Reading the site
+
+- **The ring** shows where the votes went: blue for For, amber for Against. The dashed inner ring shows, under each delegate's votes, what that delegate's mandate required. When every vote is faithful, the two rings match.
+- **Red means one thing**: a vote that broke its mandate. A red arc outside the ring names the delegate, its weight and the expected vote, and its row is marked "Broke its mandate". *Divergent example* is a vote forced on purpose to show that the check can fail.
+- **Open a ballot** creates a real proposal on the testnet Governor; both AI delegates vote on their own within a minute and the ring fills as their votes are confirmed.
+- **Choose who carries the votes** moves the demo holder's votes to the other delegate; it applies from the next ballot.
 
 ## Architecture
 
