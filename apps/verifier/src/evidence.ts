@@ -22,6 +22,9 @@ type Origin = "autonomous" | "scripted" | "injected";
 type Case = { id: string; title: string; origin: Origin; proposalId: string; summary: string };
 
 const CASES: Case[] = [
+  { id: "live-check", origin: "autonomous", title: "Live check after the 5 Dec deployment",
+    proposalId: "23872511119823970626445954673352447127173665420632483894004855036909748987291",
+    summary: "Opened through the public API on 5 Dec at 19:02 UTC, right after the Railway deployment. Within a minute both hosted agents voted with rationales written by Claude Haiku: Reserve against with 60, Growth for with 40, both faithful." },
   { id: "faithful-split", origin: "autonomous", title: "Faithful split, decided by Claude Haiku",
     proposalId: "110673910804410109762171546446279437556396435281310048727144297822142958530163",
     summary: "Commit 30,000 of 100,000. Reserve (9 months, needs 90,000) votes against with 60; Growth (6 months, needs 60,000) votes for with 40. Both rationales written by the model, both verdicts faithful." },
@@ -92,9 +95,12 @@ for (const c of CASES) {
       }),
       rationale: ev.rationale ? {
         ...ev.rationale.published, explanation: ev.rationale.explanation,
-        link: `${HASHSCAN}/topic/${ev.rationale.published.topicId}/message/${ev.rationale.published.sequence}`,
+        // Exact message on the mirror node (JSON), and the delegate's topic on HashScan.
+        link: `${MIRROR}/topics/${ev.rationale.published.topicId}/messages/${ev.rationale.published.sequence}`,
+        topic: `${HASHSCAN}/topic/${ev.rationale.published.topicId}`,
       } : null,
-      report: ev.report ? { id: ev.report.id, source: ev.report.source, asOf: ev.report.asOf, treasury: ev.report.treasury, monthlyCosts: ev.report.monthlyCosts } : null,
+      // The report at the snapshot, as the verifier selected it (not as the rationale cites it).
+      report: ev.report ? { id: ev.report.id, source: ev.report.source, asOf: ev.report.asOf, asset: ev.report.asset, treasury: ev.report.treasury, monthlyCosts: ev.report.monthlyCosts } : null,
     });
   }
   cases.push({ ...c, historical: true, snapshotSeconds: proposal.snapshotSeconds, asset: proposal.asset, allocation: proposal.allocation,

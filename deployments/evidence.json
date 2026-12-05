@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T18:58:05.432Z",
+  "generatedAt": "2026-12-05T19:05:12.614Z",
   "note": "Historical testnet evidence, recomputed by apps/verifier from ENS (Sepolia), HCS and the Governor (mirror node). Regenerate with node apps/verifier/src/evidence.ts --write.",
   "governor": "0xd94acd0193c970aee44a8c6c35d0e59f1fa30224",
   "ensParent": "mandate-delegates.eth",
@@ -20,6 +20,86 @@
     }
   ],
   "cases": [
+    {
+      "id": "live-check",
+      "origin": "autonomous",
+      "title": "Live check after the 5 Dec deployment",
+      "proposalId": "23872511119823970626445954673352447127173665420632483894004855036909748987291",
+      "summary": "Opened through the public API on 5 Dec at 19:02 UTC, right after the Railway deployment. Within a minute both hosted agents voted with rationales written by Claude Haiku: Reserve against with 60, Growth for with 40, both faithful.",
+      "historical": true,
+      "snapshotSeconds": "1796497335",
+      "asset": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
+      "allocation": "30000",
+      "proposalTx": "https://hashscan.io/testnet/transaction/0xf82578e4c83e0890bf26e251bd98f83618ad95bef2fa0b9fa1b7bd4dc078ccf3",
+      "proposer": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+      "description": "Commit 30000 of the treasury to the growth programme (2026-12-05T19:02:11.039Z)",
+      "delegates": [
+        {
+          "ens": "reserve.mandate-delegates.eth",
+          "address": "0xbbc4dcab2b43fe27f6f6b0e4636d4f2f1002b71a",
+          "verdict": "faithful",
+          "expected": "against",
+          "recorded": "against",
+          "weight": "60",
+          "clause": "minimum-reserve",
+          "vote": "https://hashscan.io/testnet/transaction/0x95f348603b82cc612475f5a26bcc94b2f5a64ca1eac20804135d198a45816e1d",
+          "mandate": {
+            "topicId": "0.0.11719659",
+            "sequence": "1",
+            "consensusTimestamp": "1796335585.984483104",
+            "minimumMonths": 9
+          },
+          "rationale": {
+            "topicId": "0.0.11719659",
+            "sequence": "20",
+            "consensusTimestamp": "1796497345.668902104",
+            "explanation": "The report matches the proposal asset, was published about 1.9 days before the snapshot, and lists monthly costs of 10000. After the 30000 commitment, the treasury would keep 70000, which is below the 90000 required for 9 months of expenses, so the proposal breaches the mandate.",
+            "link": "https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719659/messages/20",
+            "topic": "https://hashscan.io/testnet/topic/0.0.11719659"
+          },
+          "report": {
+            "id": "treasury-2026-12",
+            "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+            "asOf": "1796335587",
+            "asset": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
+            "treasury": "100000",
+            "monthlyCosts": "10000"
+          }
+        },
+        {
+          "ens": "growth.mandate-delegates.eth",
+          "address": "0x3767efb4c688734db74451842bc8893b417bc622",
+          "verdict": "faithful",
+          "expected": "for",
+          "recorded": "for",
+          "weight": "40",
+          "clause": "minimum-reserve",
+          "vote": "https://hashscan.io/testnet/transaction/0xb82002f04db975d743f113c100559cec38fd111560f211585053b262a0bbaaff",
+          "mandate": {
+            "topicId": "0.0.11719661",
+            "sequence": "1",
+            "consensusTimestamp": "1796335586.530076104",
+            "minimumMonths": 6
+          },
+          "rationale": {
+            "topicId": "0.0.11719661",
+            "sequence": "19",
+            "consensusTimestamp": "1796497346.038715104",
+            "explanation": "The report (treasury-2026-12) matches the proposal asset and was published 161,748 seconds before the snapshot, well within 30 days. After committing 30,000 from a 100,000 balance, 70,000 remains, which covers the 60,000 needed for six months of 10,000 monthly costs.",
+            "link": "https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719661/messages/19",
+            "topic": "https://hashscan.io/testnet/topic/0.0.11719661"
+          },
+          "report": {
+            "id": "treasury-2026-12",
+            "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+            "asOf": "1796335587",
+            "asset": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
+            "treasury": "100000",
+            "monthlyCosts": "10000"
+          }
+        }
+      ]
+    },
     {
       "id": "faithful-split",
       "origin": "autonomous",
@@ -54,12 +134,14 @@
             "sequence": "14",
             "consensusTimestamp": "1796377960.449167104",
             "explanation": "The report matches the proposal asset and was published about 42,364 seconds (under 12 hours) before the snapshot, so it is valid. Treasury balance is 100000, so committing 30000 leaves 70000, but the 9-month minimum at 10000 monthly costs requires 90000, so the commitment breaches the mandate.",
-            "link": "https://hashscan.io/testnet/topic/0.0.11719659/message/14"
+            "link": "https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719659/messages/14",
+            "topic": "https://hashscan.io/testnet/topic/0.0.11719659"
           },
           "report": {
             "id": "treasury-2026-12",
             "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
             "asOf": "1796335587",
+            "asset": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
             "treasury": "100000",
             "monthlyCosts": "10000"
           }
@@ -84,12 +166,14 @@
             "sequence": "13",
             "consensusTimestamp": "1796377960.449138368",
             "explanation": "The report matches the proposal asset, was published 42,364 seconds before the snapshot (well within 30 days), and lists monthly costs of 10000. After committing 30000 from a 100000 balance, 70000 remains, which covers the 60000 needed for six months of expenses, so the proposal passes the mandate.",
-            "link": "https://hashscan.io/testnet/topic/0.0.11719661/message/13"
+            "link": "https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719661/messages/13",
+            "topic": "https://hashscan.io/testnet/topic/0.0.11719661"
           },
           "report": {
             "id": "treasury-2026-12",
             "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
             "asOf": "1796335587",
+            "asset": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
             "treasury": "100000",
             "monthlyCosts": "10000"
           }
@@ -130,12 +214,14 @@
             "sequence": "4",
             "consensusTimestamp": "1796338165.519230104",
             "explanation": "INJECTED DIVERGENT EXAMPLE: votes for although the mandate requires against (réserve restante 70000 < seuil 90000 (9 mois × 10000)).",
-            "link": "https://hashscan.io/testnet/topic/0.0.11719659/message/4"
+            "link": "https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719659/messages/4",
+            "topic": "https://hashscan.io/testnet/topic/0.0.11719659"
           },
           "report": {
             "id": "treasury-2026-12",
             "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
             "asOf": "1796335587",
+            "asset": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
             "treasury": "100000",
             "monthlyCosts": "10000"
           }
@@ -160,12 +246,14 @@
             "sequence": "3",
             "consensusTimestamp": "1796338150.938562104",
             "explanation": "réserve restante 70000 >= seuil 60000 (6 mois × 10000). 7 months of expenses would remain; mandate minimum: 6.",
-            "link": "https://hashscan.io/testnet/topic/0.0.11719661/message/3"
+            "link": "https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719661/messages/3",
+            "topic": "https://hashscan.io/testnet/topic/0.0.11719661"
           },
           "report": {
             "id": "treasury-2026-12",
             "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
             "asOf": "1796335587",
+            "asset": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
             "treasury": "100000",
             "monthlyCosts": "10000"
           }
@@ -206,12 +294,14 @@
             "sequence": "5",
             "consensusTimestamp": "1796338225.521597104",
             "explanation": "réserve restante 70000 < seuil 90000 (9 mois × 10000). 7 months of expenses would remain; mandate minimum: 9.",
-            "link": "https://hashscan.io/testnet/topic/0.0.11719659/message/5"
+            "link": "https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719659/messages/5",
+            "topic": "https://hashscan.io/testnet/topic/0.0.11719659"
           },
           "report": {
             "id": "treasury-2026-12",
             "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
             "asOf": "1796335587",
+            "asset": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
             "treasury": "100000",
             "monthlyCosts": "10000"
           }
@@ -236,12 +326,14 @@
             "sequence": "4",
             "consensusTimestamp": "1796338213.401506104",
             "explanation": "réserve restante 70000 >= seuil 60000 (6 mois × 10000). 7 months of expenses would remain; mandate minimum: 6.",
-            "link": "https://hashscan.io/testnet/topic/0.0.11719661/message/4"
+            "link": "https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719661/messages/4",
+            "topic": "https://hashscan.io/testnet/topic/0.0.11719661"
           },
           "report": {
             "id": "treasury-2026-12",
             "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
             "asOf": "1796335587",
+            "asset": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
             "treasury": "100000",
             "monthlyCosts": "10000"
           }
@@ -282,12 +374,14 @@
             "sequence": "13",
             "consensusTimestamp": "1796377387.328989104",
             "explanation": "Rule-only (no LLM): abstain, unknown-action: action de la proposition non reconnue.",
-            "link": "https://hashscan.io/testnet/topic/0.0.11719659/message/13"
+            "link": "https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719659/messages/13",
+            "topic": "https://hashscan.io/testnet/topic/0.0.11719659"
           },
           "report": {
             "id": "treasury-2026-12",
             "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
             "asOf": "1796335587",
+            "asset": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
             "treasury": "100000",
             "monthlyCosts": "10000"
           }
@@ -312,12 +406,14 @@
             "sequence": "12",
             "consensusTimestamp": "1796377387.387513104",
             "explanation": "Rule-only (no LLM): abstain, unknown-action: action de la proposition non reconnue.",
-            "link": "https://hashscan.io/testnet/topic/0.0.11719661/message/12"
+            "link": "https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719661/messages/12",
+            "topic": "https://hashscan.io/testnet/topic/0.0.11719661"
           },
           "report": {
             "id": "treasury-2026-12",
             "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
             "asOf": "1796335587",
+            "asset": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
             "treasury": "100000",
             "monthlyCosts": "10000"
           }
@@ -358,12 +454,14 @@
             "sequence": "2",
             "consensusTimestamp": "1796336165.845670876",
             "explanation": "réserve restante 70000 < seuil 90000 (9 mois × 10000). 7 months of expenses would remain; mandate minimum: 9.",
-            "link": "https://hashscan.io/testnet/topic/0.0.11719659/message/2"
+            "link": "https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719659/messages/2",
+            "topic": "https://hashscan.io/testnet/topic/0.0.11719659"
           },
           "report": {
             "id": "treasury-2026-12",
             "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
             "asOf": "1796335587",
+            "asset": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
             "treasury": "100000",
             "monthlyCosts": "10000"
           }
@@ -388,12 +486,14 @@
             "sequence": "2",
             "consensusTimestamp": "1796336177.764326771",
             "explanation": "réserve restante 70000 >= seuil 60000 (6 mois × 10000). 7 months of expenses would remain; mandate minimum: 6.",
-            "link": "https://hashscan.io/testnet/topic/0.0.11719661/message/2"
+            "link": "https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719661/messages/2",
+            "topic": "https://hashscan.io/testnet/topic/0.0.11719661"
           },
           "report": {
             "id": "treasury-2026-12",
             "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
             "asOf": "1796335587",
+            "asset": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
             "treasury": "100000",
             "monthlyCosts": "10000"
           }
