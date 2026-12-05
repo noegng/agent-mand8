@@ -167,7 +167,7 @@ export function Calorimeter({ rows, className }: { rows: RowView[]; className?: 
           </span>
           {broken.length > 0 && (
             <span className='flex items-center gap-2'>
-              <span aria-hidden className='inline-block h-1.5 w-6 rounded-full bg-diverge' />
+              <span aria-hidden className='inline-block h-1 w-6 bg-[repeating-linear-gradient(90deg,var(--color-diverge)_0_6px,transparent_6px_9px)]' />
               broke its mandate
             </span>
           )}

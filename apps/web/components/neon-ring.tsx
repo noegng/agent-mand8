@@ -2,10 +2,10 @@
 
 // The calorimeter ring drawn on a canvas: an orbiting dot field behind, the recorded split as a neon tube with light
 // flowing inside it like a liquid, and under each delegate's stretch a dashed inner ring with the vote its own mandate
-// required. A vote that broke its mandate is flagged outside the tube by a red arc, labelled with the delegate and its
-// weight; the tube itself is never tinted, so it always shows the true split. The ring stays anchored: Against starts
-// at 12 o'clock and runs clockwise, the 50 % mark sits at 6. A new ballot fills the ring clockwise, then the flags
-// appear; under "reduce motion" the ring is drawn once, still.
+// required. A vote that broke its mandate shows as red dashes on that inner ring; the tube itself is never tinted, so
+// it always shows the true split. The ring stays anchored: Against starts at 12 o'clock and runs clockwise, the 50 %
+// mark sits at 6. A new ballot fills the ring clockwise, then the red fades in; under "reduce motion" the ring is drawn
+// once, still.
 import * as React from 'react';
 
 export type Side = 'against' | 'for' | 'abstain';
@@ -18,9 +18,8 @@ const TAU = Math.PI * 2;
 const GAP = 0.014 * TAU;
 const FILL_MS = 900;
 const OUT = R + RS / 2; // outer edge of the tube
-const RO = OUT + 20; // radius of the red flag arc
+const BLEND = 0.08; // arc (radians) over which the inner ring's colour glides from one stretch to the next
 const ORDER: Side[] = ['against', 'for', 'abstain'];
-const LABEL: Record<Side, string> = { against: 'Against', for: 'For', abstain: 'Abstain' };
 type RGB = [number, number, number];
 type Palette = Record<Side | 'ink' | 'line' | 'diverge' | 'ground', RGB> & { mono: string; sans: string };
 type Stretch = { side: Side; expected: Side; start: number; end: number; name: string; weight: string };
@@ -28,6 +27,7 @@ type Segment = { side: Side; start: number; end: number };
 
 const ang = (th: number) => -Math.PI / 2 + th; // th: radians clockwise from 12 o'clock
 const rgba = (c: RGB, a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const mix = (a: RGB, b: RGB, k: number): RGB => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * k)) as RGB;
 const toWhite = (c: RGB, k: number): RGB => [0, 1, 2].map((i) => Math.round(c[i] + (255 - c[i]) * k)) as RGB;
 const ease = (p: number) => 1 - Math.pow(1 - p, 4);
 const point = (r: number, th: number) => [CX + r * Math.cos(ang(th)), CY + r * Math.sin(ang(th))] as const;
@@ -105,19 +105,7 @@ function readPalette(): Palette {
   };
 }
 
-/** Where to write a flag's label: on its arc, away from the corner readouts and the 50 % mark. */
-function labelAngle(s: Stretch) {
-  for (const k of [0.5, 0.68, 0.32, 0.85, 0.15]) {
-    const th = s.start + (s.end - s.start) * k;
-    const [x, y] = point(RO + 16, th);
-    if (y < 150 || y > H - 60) continue;
-    if (y > H - 150 && Math.abs(x - CX) < 110) continue;
-    return th;
-  }
-  return null;
-}
-
-function draw(ctx: CanvasRenderingContext2D, t: number, parts: Part[], fill: number, pal: Palette, labels: boolean) {
+function draw(ctx: CanvasRenderingContext2D, t: number, parts: Part[], fill: number, pal: Palette) {
   // Orbiting dot field, kept clear of the tube so its glow stays clean and dimmed in the centre.
   for (let k = 0, r = 110; r < 440; r += 18, k++) {
     if (Math.abs(r - R) < 46 || Math.abs(r - GR) < 12) continue;
@@ -190,27 +178,35 @@ function draw(ctx: CanvasRenderingContext2D, t: number, parts: Part[], fill: num
     }
   }
 
-  // Inner ring: under each delegate's votes, what its mandate required. Dashes flow; their phase is tied to the
-  // absolute angle so a run redrawn on top lines up with the run beneath. Unmet requirements are drawn at full strength.
-  const exp = merge(stretches, 'expected');
-  const egap = exp.length > 1 ? GAP : 0;
-  const flags = stretches.filter((s) => s.side !== s.expected);
-  const dashes = (a: number, b: number, color: RGB, alpha: number, blur: number) => {
-    if (b <= a) return;
-    ctx.lineDashOffset = -t * 16 + a * GR;
-    ctx.shadowColor = rgba(color, Math.min(1, alpha));
-    ctx.shadowBlur = blur;
-    ctx.strokeStyle = rgba(color, alpha);
-    arc(ctx, GR, a, b);
-    ctx.stroke();
-  };
+  // Inner ring: under each delegate's votes, what its mandate required, as one continuous dashed ring whose colour
+  // glides from stretch to stretch (conic gradient, blended over a short arc at every change, so nothing snaps). A vote
+  // that broke its mandate turns its stretch red, fading in once the ring has filled.
+  const red = Math.max(0, (fill - 0.75) / 0.25);
+  type Run = { start: number; end: number; color: RGB; alpha: number };
+  const runs: Run[] = stretches.map((s) => {
+    const k = s.side !== s.expected ? red : 0;
+    return { start: s.start, end: s.end, color: mix(pal[s.expected], pal.diverge, k), alpha: 0.72 + 0.28 * k };
+  });
+  const filled = runs.length ? runs[runs.length - 1].end : 0;
+  if (filled < TAU - 1e-6) runs.push({ start: filled, end: TAU, color: pal.line, alpha: 1 });
+  const ring = ctx.createConicGradient(ang(0), CX, CY);
+  const stop = (at: number, color: RGB, alpha: number) => ring.addColorStop(Math.min(1, Math.max(0, at / TAU)), rgba(color, alpha));
+  const first = runs[0];
+  const last = runs[runs.length - 1];
+  stop(0, mix(last.color, first.color, 0.5), (last.alpha + first.alpha) / 2);
+  for (const r of runs) {
+    const half = Math.min(BLEND / 2, (r.end - r.start) / 2);
+    stop(r.start + half, r.color, r.alpha);
+    stop(r.end - half, r.color, r.alpha);
+  }
+  stop(TAU, mix(last.color, first.color, 0.5), (last.alpha + first.alpha) / 2);
   ctx.save();
   ctx.lineWidth = 6;
   ctx.setLineDash([10, 6]);
-  if (exp.length === 0) dashes(0, TAU, pal.line, 1, 0);
-  for (const s of exp) dashes(s.start + egap / 2, s.end - egap / 2, pal[s.side], flags.length ? 0.6 : 0.75, 8);
-  const edge = (th: number) => exp.length > 1 && exp.some((e) => Math.abs(e.start - th) < 1e-6 || Math.abs(e.end - th) < 1e-6);
-  for (const s of flags) dashes(s.start + (edge(s.start) ? egap / 2 : 0), s.end - (edge(s.end) ? egap / 2 : 0), pal[s.expected], 1, 14);
+  ctx.lineDashOffset = -t * 16;
+  ctx.strokeStyle = ring;
+  arc(ctx, GR, 0, TAU);
+  ctx.stroke();
   ctx.restore();
 
   // Seams where the recorded side changes (never inside a side), and the 50 % majority mark.
@@ -231,42 +227,6 @@ function draw(ctx: CanvasRenderingContext2D, t: number, parts: Part[], fill: num
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('50 %', CX, CY + OUT + 46);
-  ctx.restore();
-
-  // Broken mandates: a red arc outside the tube over the delegate's votes, ticked at both ends and labelled. It
-  // appears once the ring has filled, so the eye reads the split first and the problem second.
-  const show = Math.max(0, (fill - 0.75) / 0.25);
-  if (show === 0) return;
-  ctx.save();
-  ctx.globalAlpha = show;
-  for (const s of flags) {
-    const a = s.start + 0.01;
-    const b = s.end - 0.01;
-    if (b <= a) continue;
-    ctx.strokeStyle = rgba(pal.diverge, 1);
-    ctx.shadowColor = rgba(pal.diverge, 0.9);
-    ctx.shadowBlur = 16;
-    ctx.lineCap = 'butt';
-    ctx.lineWidth = 6;
-    arc(ctx, RO, a, b);
-    ctx.stroke();
-    ctx.lineWidth = 2;
-    radial(ctx, a, OUT + 8, RO + 9);
-    radial(ctx, b, OUT + 8, RO + 9);
-
-    const th = labels ? labelAngle(s) : null;
-    if (th === null) continue;
-    const [x, y] = point(RO + 16, th);
-    ctx.shadowBlur = 0;
-    ctx.textAlign = Math.cos(ang(th)) >= 0 ? 'left' : 'right';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = rgba(pal.diverge, 1);
-    ctx.font = `600 16px ${pal.sans}`;
-    ctx.fillText(`${s.name} · ${s.weight}`, x, y - 10);
-    ctx.fillStyle = rgba(pal.abstain, 1);
-    ctx.font = `14px ${pal.sans}`;
-    ctx.fillText(`expected ${LABEL[s.expected]}`, x, y + 10);
-  }
   ctx.restore();
 }
 
@@ -290,8 +250,6 @@ export function NeonRing({ parts, className }: { parts: Part[]; className?: stri
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-    // Phones crop the ring's side margins: the flag stays, its label moves to the caption and the rows below.
-    const narrow = window.matchMedia('(max-width: 639.98px)');
     const palette = readPalette();
     let scale = 1;
     let frame = 0;
@@ -303,7 +261,7 @@ export function NeonRing({ parts, className }: { parts: Part[]; className?: stri
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      draw(ctx, reduce.matches ? 0 : now / 1000, m.parts, fill, palette, !narrow.matches);
+      draw(ctx, reduce.matches ? 0 : now / 1000, m.parts, fill, palette);
     };
     const loop = (now: number) => {
       paint(now);
@@ -331,7 +289,6 @@ export function NeonRing({ parts, className }: { parts: Part[]; className?: stri
     viewObserver.observe(canvas);
     const onChange = () => redraw.current();
     reduce.addEventListener('change', onChange);
-    narrow.addEventListener('change', onChange);
     resize();
     start();
 
@@ -340,7 +297,6 @@ export function NeonRing({ parts, className }: { parts: Part[]; className?: stri
       sizeObserver.disconnect();
       viewObserver.disconnect();
       reduce.removeEventListener('change', onChange);
-      narrow.removeEventListener('change', onChange);
     };
   }, []);
 
