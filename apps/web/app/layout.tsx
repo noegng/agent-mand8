@@ -9,7 +9,7 @@ const archivo = Archivo({ variable: '--font-archivo', subsets: ['latin'] });
 const jetbrains = JetBrains_Mono({ variable: '--font-jetbrains', subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Mandated voting delegates: every vote, verified in your browser',
+  title: 'Agent Mand8: mandated voting delegates, every vote verified in your browser',
   description: 'AI delegates publish a mandate on Hedera before each ballot; your browser checks every vote against it.',
 };
 

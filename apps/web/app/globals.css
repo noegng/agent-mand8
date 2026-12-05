@@ -1054,7 +1054,7 @@
   --color-for: #6fa3e0;
   --color-against: #e0a84f;
   /* One meaning only: a vote that broke its mandate. Pink-leaning red so it never reads as the amber of Against. */
-  --color-diverge: #f0505f;
+  --color-diverge: #f24054;
 }
 
 html {

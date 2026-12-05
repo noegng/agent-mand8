@@ -25,7 +25,7 @@ Single public page on Vercel (Next 16, apps/web), Hedera testnet + Sepolia ENS o
 - Terminology: ballot, delegate, mandate, clause, verdict (Faithful to mandate / Divergent / Verification pending), snapshot, receipt.
 - Redesign freedom: full visual replacement; AlignUI components optional. Stack fixed: Next 16 App Router, Tailwind v4, deployed by Vercel CLI.
 - Freeze: Sun 6 Dec 2026 10:00 Paris. Site must be usable without help before the freeze.
-- Open decision: product name and tagline (Noé decides; candidates "Mandate Delegates" / "Agentic Markets", tagline proposal "Delegate to an AI. Verify it kept its word."). Use a neutral placeholder until decided.
+- Product name: Agent Mand8 (decided 5 Dec 2026). Tagline still open (proposal "Delegate to an AI. Verify it kept its word.").
 
 ## Brand Commitments
 Binding constraints from Théo (4 Dec 2026):

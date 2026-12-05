@@ -2,10 +2,11 @@
 
 // The calorimeter ring drawn on a canvas: an orbiting dot field behind, the recorded split as a neon tube with light
 // flowing inside it like a liquid, and under each delegate's stretch a dashed inner ring with the vote its own mandate
-// required. A vote that broke its mandate shows as red pigment packed through the tube over that delegate's votes,
-// marked off by a red line at each end; the tube keeps its colour underneath, so it always shows the true split. The ring stays anchored: Against starts at 12 o'clock
-// and runs clockwise, the 50 % mark sits at 6. A new ballot fills the ring clockwise, then the pigment fades in; under
-// "reduce motion" the ring is drawn once, still.
+// required. A vote that broke its mandate shows as a red scan over that delegate's votes: a faint red film, a pulse
+// that sweeps the stretch and leaves a trail in the colour the mandate required, and a thin red tick at each end that
+// brightens as the pulse leaves or reaches it. The tube keeps its colour underneath, so it always shows the true split.
+// The ring stays anchored: Against starts at 12 o'clock and runs clockwise, the 50 % mark sits at 6. A new ballot fills
+// the ring clockwise, then the scan fades in; under "reduce motion" the ring is drawn once, still.
 import * as React from 'react';
 
 export type Side = 'against' | 'for' | 'abstain';
@@ -17,6 +18,7 @@ const { W, H, CX, CY, R, RS, GR } = RING;
 const TAU = Math.PI * 2;
 const GAP = 0.014 * TAU;
 const FILL_MS = 900;
+const SCAN_S = 2.4; // one sweep of the scan over a broken stretch
 const OUT = R + RS / 2; // outer edge of the tube
 const ORDER: Side[] = ['against', 'for', 'abstain'];
 type RGB = [number, number, number];
@@ -29,27 +31,17 @@ const rgba = (c: RGB, a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 const toWhite = (c: RGB, k: number): RGB => [0, 1, 2].map((i) => Math.round(c[i] + (255 - c[i]) * k)) as RGB;
 const ease = (p: number) => 1 - Math.pow(1 - p, 4);
 
-// The red pigment: fixed specks spread round the whole tube (seeded, so every render draws the same ones), each drifting
-// slowly along it; only those inside a broken stretch are drawn.
-const SPECKS = (() => {
-  let seed = 0x2f6b1d;
-  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
-  return Array.from({ length: 2400 }, () => ({
-    u: rnd() * TAU,
-    v: 0.04 + rnd() * 0.05,
-    r: (rnd() * 2 - 1) * (RS / 2 - 2.5),
-    size: 1.3 + rnd() * 1.3,
-    a: rnd(),
-  }));
-})();
 const point = (r: number, th: number) => [CX + r * Math.cos(ang(th)), CY + r * Math.sin(ang(th))] as const;
 
-/** Lays the delegates around the turn, grouped by recorded side (Against, For, Abstain), scaled by the fill progress. */
+/**
+ * Lays the delegates around the turn, grouped by recorded side (Against, For, Abstain), scaled by the fill progress.
+ * Inside a side the broken votes come first, so each side's broken stretch sits against its own seam.
+ */
 function layout(parts: Part[], fill: number): Stretch[] {
   const out: Stretch[] = [];
   let cursor = 0;
   for (const side of ORDER) {
-    for (const p of parts) {
+    for (const p of [...parts].sort((x, y) => Number(y.side !== y.expected) - Number(x.side !== x.expected))) {
       if (p.side !== side || p.share <= 1e-4) continue;
       const len = p.share * TAU * fill;
       out.push({ ...p, start: cursor, end: cursor + len });
@@ -90,6 +82,34 @@ function radial(ctx: CanvasRenderingContext2D, th: number, r1: number, r2: numbe
   ctx.moveTo(x1, y1);
   ctx.lineTo(x2, y2);
   ctx.stroke();
+}
+
+/** How close the scan's phase is to `to` (both in [0, 1), wrapping), as a bell: 1 on it, near 0 a tenth away. */
+const bump = (p: number, to: number) => {
+  const d = Math.min(Math.abs(p - to), 1 - Math.abs(p - to));
+  return Math.exp(-((d / 0.07) ** 2));
+};
+
+/** The thin red tick across the tube at one end of a broken stretch: brightest in the middle, faded at both rims. */
+function tick(ctx: CanvasRenderingContext2D, th: number, glow: number, red: RGB) {
+  const [x1, y1] = point(R - RS / 2 - 3, th);
+  const [x2, y2] = point(R + RS / 2 + 3, th);
+  const g = ctx.createLinearGradient(x1, y1, x2, y2);
+  g.addColorStop(0, rgba(red, 0));
+  g.addColorStop(0.22, rgba(red, 0.85 * glow));
+  g.addColorStop(0.5, rgba(toWhite(red, 0.4), glow));
+  g.addColorStop(0.78, rgba(red, 0.85 * glow));
+  g.addColorStop(1, rgba(red, 0));
+  ctx.strokeStyle = g;
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.shadowColor = rgba(red, 0.9);
+  ctx.shadowBlur = 6 + 12 * glow;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.lineCap = 'butt';
 }
 
 function readPalette(): Palette {
@@ -190,46 +210,60 @@ function draw(ctx: CanvasRenderingContext2D, t: number, parts: Part[], fill: num
     }
   }
 
-  // Broken mandates: red pigment packed through the tube over the delegate's votes, on a faint red film so it reads as
-  // one body, and a red line across the tube at each end marking where it starts and stops. The specks drift with the
-  // liquid; everything fades in once the ring has filled, so the split reads first and the problem second.
+  // Broken mandates: the scan. A red film over the delegate's votes, feathered at both ends; a pulse that sweeps the
+  // stretch every SCAN_S seconds, red at its head with a trail in the colour the mandate required; a thin red tick
+  // across the tube at each end, faded at the rims, that brightens as the pulse leaves or reaches it. Everything fades
+  // in once the ring has filled, so the split reads first and the problem second.
   const show = Math.max(0, (fill - 0.75) / 0.25);
   const broken = stretches.filter((s) => s.side !== s.expected && s.end - s.start > 0.002);
   if (show > 0 && broken.length) {
+    const conic = typeof ctx.createConicGradient === 'function';
+    const at = (th: number) => Math.min(1, Math.max(0, th / TAU));
+    const p = (((t % SCAN_S) + SCAN_S) % SCAN_S) / SCAN_S;
     ctx.save();
     ctx.globalAlpha = show;
     ctx.lineCap = 'butt';
-    ctx.strokeStyle = rgba(pal.diverge, 0.2);
-    ctx.lineWidth = RS - 2;
     for (const s of broken) {
-      arc(ctx, R, s.start, s.end);
-      ctx.stroke();
-    }
-    const inside = (th: number) => broken.some((s) => th > s.start + 0.004 && th < s.end - 0.004);
-    for (const [lo, hi, alpha] of [
-      [0, 0.34, 0.6],
-      [0.34, 0.67, 0.8],
-      [0.67, 1.01, 1],
-    ]) {
-      ctx.fillStyle = rgba(pal.diverge, alpha);
-      ctx.beginPath();
-      for (const p of SPECKS) {
-        if (p.a < lo || p.a >= hi) continue;
-        const th = (((p.u + t * p.v) % TAU) + TAU) % TAU;
-        if (!inside(th)) continue;
-        const [x, y] = point(R + p.r, th);
-        ctx.moveTo(x + p.size, y);
-        ctx.arc(x, y, p.size, 0, TAU);
+      const a = s.start + 0.006;
+      const b = s.end - 0.006;
+      if (b <= a) continue;
+      let film: string | CanvasGradient = rgba(pal.diverge, 0.34);
+      if (conic) {
+        const fe = Math.min(0.03, (b - a) / 4);
+        const g = ctx.createConicGradient(ang(0), CX, CY);
+        g.addColorStop(at(a), rgba(pal.diverge, 0.1));
+        g.addColorStop(at(a + fe), rgba(pal.diverge, 0.34));
+        g.addColorStop(at(b - fe), rgba(pal.diverge, 0.34));
+        g.addColorStop(at(b), rgba(pal.diverge, 0.1));
+        film = g;
       }
-      ctx.fill();
-    }
-    ctx.strokeStyle = rgba(pal.diverge, 1);
-    ctx.shadowColor = rgba(pal.diverge, 0.9);
-    ctx.shadowBlur = 10;
-    ctx.lineWidth = 3;
-    for (const s of broken) {
-      radial(ctx, s.start, R - RS / 2 - 4, R + RS / 2 + 4);
-      if (s.end - s.start < TAU - 1e-6) radial(ctx, s.end, R - RS / 2 - 4, R + RS / 2 + 4);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = film;
+      ctx.lineWidth = RS - 2;
+      arc(ctx, R, a, b);
+      ctx.stroke();
+
+      if (conic) {
+        const head = a + (b - a) * ease(p);
+        const m = pal[s.expected];
+        const g = ctx.createConicGradient(ang(0), CX, CY);
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(at(Math.max(a, head - 0.6)), rgba(m, 0));
+        g.addColorStop(at(Math.max(a, head - 0.12)), rgba(toWhite(m, 0.15), 0.9));
+        g.addColorStop(at(Math.max(a, head - 0.03)), rgba(pal.diverge, 1));
+        g.addColorStop(at(head), rgba(toWhite(pal.diverge, 0.3), 1));
+        g.addColorStop(at(Math.min(b, head + 0.004)), rgba(pal.diverge, 0));
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.strokeStyle = g;
+        ctx.lineWidth = RS - 4;
+        ctx.shadowColor = rgba(pal.diverge, 0.9);
+        ctx.shadowBlur = 14;
+        arc(ctx, R, a, b);
+        ctx.stroke();
+      }
+
+      tick(ctx, a, 0.55 + 0.45 * bump(p, 0), pal.diverge);
+      if (s.end - s.start < TAU - 1e-6) tick(ctx, b, 0.55 + 0.45 * bump(p, 0.97), pal.diverge);
     }
     ctx.restore();
   }

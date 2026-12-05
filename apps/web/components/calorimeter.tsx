@@ -53,9 +53,10 @@ function Swatch({ side, className }: { side: Vote; className?: string }) {
   );
 }
 
-type ReadoutProps = { side: Vote; weight: bigint; expected: bigint; all: bigint; diverging: string[]; align: 'start' | 'end' | 'center' };
+/** `off`: the weight recorded on this side by delegates whose mandate required another side; `offBy`: who they are. */
+type ReadoutProps = { side: Vote; weight: bigint; expected: bigint; all: bigint; off: bigint; offBy: string[]; align: 'start' | 'end' | 'center' };
 
-function Readout({ side, weight, expected, all, diverging, align }: ReadoutProps) {
+function Readout({ side, weight, expected, all, off, offBy, align }: ReadoutProps) {
   return (
     <div className={cn('flex flex-col gap-1', align === 'end' && 'items-end text-right', align === 'center' && 'items-center text-center')}>
       <span className='flex items-center gap-2 text-[14px] font-medium text-steel'>
@@ -66,11 +67,21 @@ function Readout({ side, weight, expected, all, diverging, align }: ReadoutProps
         <span className='text-[44px] leading-none text-ink'>{fmtWeight(weight)}</span>
         <span className='text-[15px] text-steel'>{percent(weight, all)} %</span>
       </span>
+      {off > 0n && (
+        <span className={cn('mt-1 flex flex-col gap-0.5 text-[13px] font-medium text-diverge', align === 'end' && 'items-end', align === 'center' && 'items-center')}>
+          <span className='flex items-center gap-2' title={offBy.join(', ')}>
+            <span aria-hidden className='inline-block h-1 w-4 rounded-full bg-diverge' />
+            <b className='font-mono font-medium'>{fmtWeight(off)}</b> off-mandate
+          </span>
+          <span className='font-mono text-[12px]'>
+            {percent(off, weight)} % of {SIDE_LABEL[side]}
+          </span>
+        </span>
+      )}
       {expected !== weight && (
-        <span className={cn('mt-1 flex items-center gap-2 text-[13px]', diverging.length ? 'font-medium text-diverge' : 'text-steel')}>
-          <span aria-hidden className={cn('inline-block h-1 w-4', diverging.length ? 'bg-diverge' : 'bg-steel')} />
+        <span className='flex items-center gap-2 text-[13px] text-steel'>
+          <span aria-hidden className='inline-block h-1 w-4 bg-steel' />
           expected <b className='font-mono font-medium'>{fmtWeight(expected)}</b>
-          {diverging.length > 0 && <span>· {diverging.join(', ')}</span>}
         </span>
       )}
     </div>
@@ -90,6 +101,7 @@ export function Calorimeter({ rows, className }: { rows: RowView[]; className?: 
 
   // Fixed anchors so a side never moves: For reads top left, Against top right (its arc always starts at 12 and
   // runs clockwise), Abstain bottom left, shown only when someone abstained or was expected to.
+  const offRows = (side: Vote) => rows.filter((r) => r.verdict.status === 'divergent' && r.verdict.recorded.vote === side);
   const shown = (s: Vote) => s !== 'abstain' || recorded.abstain > 0n || expected.abstain > 0n;
   const readout = (side: Vote, align: ReadoutProps['align']) => (
     <Readout
@@ -98,7 +110,8 @@ export function Calorimeter({ rows, className }: { rows: RowView[]; className?: 
       expected={expected[side]}
       all={all}
       align={align}
-      diverging={rows.filter((r) => r.verdict.status === 'divergent' && r.verdict.expected === side).map((r) => r.name)}
+      off={offRows(side).reduce((sum, r) => sum + (r.verdict.status === 'divergent' ? BigInt(r.verdict.recorded.weight) : 0n), 0n)}
+      offBy={offRows(side).map((r) => r.name)}
     />
   );
 
@@ -167,7 +180,7 @@ export function Calorimeter({ rows, className }: { rows: RowView[]; className?: 
           </span>
           {broken.length > 0 && (
             <span className='flex items-center gap-2'>
-              <span aria-hidden className='inline-block h-2 w-6 rounded-full bg-[radial-gradient(circle,var(--color-diverge)_1.2px,transparent_1.7px)] bg-[length:5px_4px]' />
+              <span aria-hidden className='inline-block h-1.5 w-6 rounded-full bg-[linear-gradient(90deg,transparent,var(--color-diverge)_70%,color-mix(in_oklab,var(--color-diverge),white_35%))]' />
               broke its mandate
             </span>
           )}
