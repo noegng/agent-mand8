@@ -85,7 +85,11 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
     const label = `${ballot.label}:${ballot.proposalId}`;
     loadBallot(ballot).then(
       (view) => !cancelled && setResult({ key, label, status: 'ready', view }),
-      (e: unknown) => !cancelled && setResult({ key, label, status: 'failed', message: e instanceof Error ? e.message : String(e) }),
+      (e: unknown) => {
+        // The verifier's own wording stays in the console for debugging; the page says it in plain English.
+        console.warn('[ballot] sources unavailable:', e);
+        if (!cancelled) setResult({ key, label, status: 'failed', message: e instanceof Error ? e.message : String(e) });
+      },
     );
     return () => {
       cancelled = true;
@@ -217,7 +221,7 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
             {sourcesDown && shown?.status === 'failed' && (
               <div className='flex flex-wrap items-center gap-3 rounded-lg border border-steel/40 bg-panel-2 px-4 py-3 text-[13px] text-steel' role='status'>
                 <RiErrorWarningLine className='size-4 text-ink' aria-hidden />
-                <span className='flex-1' title={shown.message}>
+                <span className='flex-1'>
                   Hedera or ENS did not answer, so this is the local example: same rule, but its identifiers are not on chain.
                 </span>
                 <button type='button' onClick={() => setAttempt((n) => n + 1)} className='rounded-md border border-hair px-3 py-1 font-medium text-ink hover:border-steel'>
