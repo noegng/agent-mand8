@@ -50,6 +50,24 @@ function HowItWorks() {
             </li>
           ))}
         </ol>
+        <div className='grid gap-6 border-t border-hair pt-8 md:grid-cols-2 md:gap-10'>
+          <div className='flex flex-col gap-2'>
+            <h3 className='text-[17px] font-semibold text-ink'>What the agent signs</h3>
+            <p className='text-[15px] leading-relaxed text-steel'>
+              Each delegate reads its mandate, the proposal and the treasury report. Claude Haiku proposes a vote and writes the rationale. Before
+              signing, the delegate replays the mandate’s rule; it publishes the rationale on HCS, then signs the vote citing it. The receipt and
+              the rationale open from each row’s calculation.
+            </p>
+          </div>
+          <div className='flex flex-col gap-2'>
+            <h3 className='text-[17px] font-semibold text-ink'>Abstaining is not blocking</h3>
+            <p className='text-[15px] leading-relaxed text-steel'>
+              An abstention is a signed vote: when the mandate requires it, as for a transfer to an address outside the published beneficiaries
+              (see “Unknown beneficiary”), the agent signs Abstain and it is on chain. Blocking happens before signing: if the model proposes a
+              vote the rule forbids, the model’s vote is never signed; the rule’s vote is, and the rationale says the model was overruled.
+            </p>
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -63,6 +81,10 @@ function Delegation() {
           <h2 className='text-[32px] leading-tight font-semibold tracking-[-0.03em] text-ink sm:text-[40px]'>Choose who carries the votes</h2>
           <p className='max-w-[46ch] text-[17px] leading-relaxed text-steel'>
             The demo holder’s votes follow one delegate. Move them to the other; the change applies from the next ballot.
+          </p>
+          <p className='max-w-[46ch] text-[14px] leading-relaxed text-steel'>
+            This is a shared testnet demo: every visitor moves the same demo holder, and the button sends a real testnet transaction. The move
+            shown with the incident (Reserve 60 → 0, Growth 40 → 100) is a recorded historical action, not this button.
           </p>
         </div>
         <DelegationPicker delegates={delegates} />

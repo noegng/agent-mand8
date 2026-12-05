@@ -1,15 +1,17 @@
 'use client';
 // Ballot picker and live loading in the browser (verifier A1, no server, no key).
-// - Recorded ballots (deployments/ballots.json): "Replay", proofs already on chain.
+// - Recorded ballots (deployments/evidence.json, the incident first): proofs already on chain, re-verified here.
 // - Ballot opened from the site (Railway backend): "Live". Until the agents have voted, the page re-reads
 //   every 8 s; a ballot not yet indexed by the mirror stays "pending", with no local fallback.
 // - Sources unavailable on a recorded ballot: labelled local scenario, with a retry button.
+// - Agents backend unreachable or paused: said once, with a retry; the recorded ballots stay verifiable.
 import * as React from 'react';
 import { Calorimeter } from '@/components/calorimeter';
 import { BallotDetails, DelegateRows, External, short } from '@/components/ballot-sections';
 import { SiteNav } from '@/components/site-nav';
-import { ballots as recorded, ballotTitle, loadBallot, localView, type Ballot, type BallotView } from '@/lib/ballot';
-import { BACKEND_URL, currentDelegate, getStatus, HASHSCAN_TX, openBallot, type Status } from '@/lib/backend';
+import { CaseStory } from '@/components/case-story';
+import { ballots as recorded, INCIDENT, loadBallot, localView, type Ballot, type BallotView } from '@/lib/ballot';
+import { BACKEND_URL, currentDelegate, getStatus, HASHSCAN_TX, openBallot, type LastBallot, type Status } from '@/lib/backend';
 import type { DelegateOption } from '@/components/delegation-picker';
 import { cn } from '@/utils/cn';
 import { RiArrowRightLine, RiErrorWarningLine, RiLoader4Line } from '@remixicon/react';
@@ -21,20 +23,25 @@ const fmt = (amount: string) => new Intl.NumberFormat('en-US').format(BigInt(amo
 
 type Result = { key: string; label: string } & ({ status: 'ready'; view: BallotView } | { status: 'failed'; message: string });
 type Opening = { status: 'idle' } | { status: 'sending' } | { status: 'done'; tx: string } | { status: 'refused'; message: string };
+/** The agents backend, as the page knows it: still asking, answered, or failed (said once, with a retry). */
+export type AgentsState = { state: 'loading' } | { state: 'ok'; status: Status } | { state: 'failed' };
 
 const liveBallot = (b: { proposalId: string; voteEnd: string }): Ballot & { voteEnd: string } => ({
   label: LIVE,
   proposalId: b.proposalId,
   voteEnd: b.voteEnd,
+  title: 'Live ballot',
+  origin: 'live',
   note: 'Ballot opened from this site: both agents read it, vote and publish their rationale, with no human in the loop.',
 });
 
 export function LiveBallot({ delegates, how, delegation }: { delegates: DelegateOption[]; how: React.ReactNode; delegation: React.ReactNode }) {
   const [live, setLive] = React.useState<(Ballot & { voteEnd: string }) | null>(null);
-  const [selected, setSelected] = React.useState(recorded[0].label);
+  const [selected, setSelected] = React.useState(INCIDENT);
   const [attempt, setAttempt] = React.useState(0);
   const [result, setResult] = React.useState<Result | null>(null);
-  const [agents, setAgents] = React.useState<Status | null>(null);
+  const [agents, setAgents] = React.useState<AgentsState>({ state: 'loading' });
+  const [statusAttempt, setStatusAttempt] = React.useState(0);
   const [opening, setOpening] = React.useState<Opening>({ status: 'idle' });
   const [carrier, setCarrier] = React.useState<string | null>(null);
 
@@ -45,14 +52,28 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
   // Keep showing the same ballot while re-reading it: no flash back to "loading" every 8 s.
   const shown = result && result.label === `${ballot.label}:${ballot.proposalId}` ? result : null;
 
-  // Backend state (agents, last opened ballot) and the demo holder's delegate, on load.
+  // Backend state (agents, last opened ballot), on load and on retry.
   React.useEffect(() => {
+    if (!BACKEND_URL) return;
+    let cancelled = false;
     getStatus().then((reply) => {
-      if (!reply.ok) return;
-      setAgents(reply.data);
+      if (cancelled) return;
+      if (!reply.ok) return setAgents({ state: 'failed' });
+      setAgents({ state: 'ok', status: reply.data });
       const last = reply.data.lastBallot;
       if (last && BigInt(last.voteEnd) > BigInt(now())) setLive(liveBallot(last));
     });
+    return () => {
+      cancelled = true;
+    };
+  }, [statusAttempt]);
+  const retryStatus = () => {
+    setAgents({ state: 'loading' });
+    setStatusAttempt((n) => n + 1);
+  };
+
+  // The demo holder's delegate, read on chain.
+  React.useEffect(() => {
     currentDelegate().then((address) => {
       const option = delegates.find((d) => d.address.toLowerCase() === address);
       if (option) setCarrier(option.name);
@@ -91,24 +112,47 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
       setSelected(LIVE);
       setOpening({ status: 'done', tx: reply.data.tx });
     } else if (reply.retryAfterSeconds !== undefined) {
+      // Every visitor shares one ballot and one cooldown: show the ballot already open rather than a dead end.
       const minutes = Math.ceil(reply.retryAfterSeconds / 60);
-      setOpening({ status: 'refused', message: `A ballot was opened less than 10 minutes ago: retry in ${minutes} min.` });
+      const last: LastBallot | null | undefined = reply.lastBallot;
+      if (last && BigInt(last.voteEnd) > BigInt(now())) {
+        setLive(liveBallot(last));
+        setSelected(LIVE);
+        setOpening({ status: 'refused', message: `A ballot opened a few minutes ago is still running: showing it. A new one can open in ${minutes} min.` });
+      } else {
+        setOpening({ status: 'refused', message: `A ballot was opened less than 10 minutes ago: retry in ${minutes} min.` });
+      }
     } else {
-      setOpening({ status: 'refused', message: `Could not open a ballot: ${reply.error}.` });
+      setOpening({ status: 'refused', message: `Could not open a ballot: ${reply.error}. The recorded ballots below are still verified in your browser.` });
     }
   }
 
   const view: BallotView | null = shown?.status === 'ready' ? shown.view : shown?.status === 'failed' && !isLive ? localView() : null;
   const sourcesDown = shown?.status === 'failed' && !isLive;
-  const stateLabel = isLive ? (waiting ? 'Transaction pending' : 'Live') : sourcesDown ? 'Local demo data' : 'Replay';
+  const missing = view?.rows.some((r) => r.verdict.status === 'pending');
+  // The five states a reader must tell apart: still resolving, verified, missing evidence, source unavailable, local example.
+  const stateLabel = isLive
+    ? waiting
+      ? 'Transaction pending'
+      : 'Live · verified in your browser'
+    : !shown
+      ? 'Resolving…'
+      : sourcesDown
+        ? 'Sources unavailable · local example'
+        : missing
+          ? 'Missing evidence'
+          : 'Verified in your browser';
+  const liveFailed = isLive && !waiting && shown?.status === 'failed';
   const sending = opening.status === 'sending';
+  const paused = agents.state === 'ok' ? (agents.status.paused ?? null) : null;
+  const canOpen = BACKEND_URL && agents.state !== 'failed' && !paused;
 
   return (
     <>
-      <SiteNav agents={agents} onOpen={BACKEND_URL ? open : undefined} sending={sending} />
+      <SiteNav agents={agents} onRetry={retryStatus} onOpen={canOpen ? open : undefined} sending={sending} />
 
       <section id='ballot' className='mx-auto grid w-full max-w-[1440px] scroll-mt-20 gap-8 px-5 pt-8 pb-12 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:px-12 lg:pt-10'>
-        {/* Left column, top: the hook, the action, and which ballot the instrument shows (directly above the panel on phones). */}
+        {/* Left column, top: the hook, which ballot the instrument shows, and its story (directly above the panel on phones). */}
         <div className='flex flex-col gap-6 sm:gap-8 lg:col-start-1 lg:row-start-1 lg:pt-6'>
           <div className='flex flex-col gap-5'>
             <h1 className='text-[38px] leading-[1.04] font-semibold tracking-[-0.035em] text-balance text-ink sm:text-[52px] xl:text-[56px]'>
@@ -117,39 +161,6 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
             <p className='max-w-[46ch] text-[16px] leading-relaxed text-steel sm:text-[18px]'>
               AI delegates publish a mandate on Hedera before each ballot; your browser checks every vote against it. No server to take at its
               word.
-            </p>
-          </div>
-
-          <div className='flex flex-col gap-3'>
-            <div className='flex flex-wrap gap-3'>
-              {BACKEND_URL && (
-                <button
-                  type='button'
-                  onClick={open}
-                  disabled={sending}
-                  className='inline-flex h-12 items-center gap-2 rounded-md bg-cta px-6 font-semibold text-cta-ink transition-opacity hover:opacity-90 disabled:cursor-progress disabled:opacity-70'
-                >
-                  {sending && <RiLoader4Line className='size-4 animate-spin' aria-hidden />}
-                  {sending ? 'Transaction in progress…' : 'Open a ballot'}
-                </button>
-              )}
-              <a
-                href='#how'
-                className='inline-flex h-12 items-center rounded-md border border-hair px-6 font-semibold text-ink no-underline transition-colors hover:border-steel'
-              >
-                How verification works
-              </a>
-            </div>
-            <p className={cn('text-[14px] text-steel', opening.status === 'idle' && 'max-sm:sr-only')} role='status'>
-              {opening.status === 'done' ? (
-                <>
-                  Ballot opened (<External href={HASHSCAN_TX(opening.tx)}>transaction</External>): the ring fills as both delegates vote
-                </>
-              ) : opening.status === 'refused' ? (
-                opening.message
-              ) : BACKEND_URL ? (
-                'Both AI delegates vote on their own within a minute'
-              ) : null}
             </p>
           </div>
 
@@ -170,12 +181,13 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
                     )}
                   >
                     {b.label === LIVE && <span aria-hidden className='size-2 rounded-full bg-live' />}
-                    {b.label === LIVE ? 'Live ballot' : (ballotTitle[b.label] ?? b.label)}
+                    {b.title}
                   </button>
                 );
               })}
             </div>
           </div>
+          <CaseStory ballot={ballot} view={view} onSelect={setSelected} />
         </div>
 
         {/* Right: the instrument panel. */}
@@ -183,7 +195,12 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
           <div className='flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4'>
             <p className='min-w-0 font-mono text-[13px] text-steel'>
               <span className='text-ink'>Proposal #{short(view?.proposal.proposalId ?? ballot.proposalId)}</span>
-              {view && <> · commit {fmt(view.proposal.allocation)}{view.report && ` of ${fmt(view.report.treasury)}`} treasury tokens</>}
+              {view &&
+                (view.rows.some((r) => r.verdict.status !== 'pending' && r.verdict.clause === 'unknown-action') ? (
+                  <> · transfer {fmt(view.proposal.allocation)} to an unlisted address</>
+                ) : (
+                  <> · commit {fmt(view.proposal.allocation)}{view.report && ` of ${fmt(view.report.treasury)}`} treasury tokens</>
+                ))}
             </p>
             <span
               className={cn(
@@ -200,7 +217,9 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
             {sourcesDown && shown?.status === 'failed' && (
               <div className='flex flex-wrap items-center gap-3 rounded-lg border border-steel/40 bg-panel-2 px-4 py-3 text-[13px] text-steel' role='status'>
                 <RiErrorWarningLine className='size-4 text-ink' aria-hidden />
-                <span className='flex-1'>Testnet sources unavailable ({shown.message}). Showing the local demo data.</span>
+                <span className='flex-1' title={shown.message}>
+                  Hedera or ENS did not answer, so this is the local example: same rule, but its identifiers are not on chain.
+                </span>
                 <button type='button' onClick={() => setAttempt((n) => n + 1)} className='rounded-md border border-hair px-3 py-1 font-medium text-ink hover:border-steel'>
                   Retry
                 </button>
@@ -217,6 +236,14 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
 
             {view ? (
               <DelegateRows view={view} />
+            ) : liveFailed ? (
+              <p className='flex flex-wrap items-center gap-3 rounded-lg border border-steel/40 px-4 py-3 text-[13px] text-steel' role='status'>
+                <RiErrorWarningLine className='size-4 text-ink' aria-hidden />
+                <span className='flex-1'>This ballot could not be read from the Hedera mirror.</span>
+                <button type='button' onClick={() => setAttempt((n) => n + 1)} className='rounded-md border border-hair px-3 py-1 font-medium text-ink hover:border-steel'>
+                  Retry
+                </button>
+              </p>
             ) : (
               <p className='flex items-center gap-2 rounded-lg border border-dashed border-line px-4 py-4 text-[13px] text-steel' role='status'>
                 <RiLoader4Line className='size-4 animate-spin' aria-hidden />
@@ -227,12 +254,53 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
             )}
           </div>
         </div>
-        {/* Left column, bottom: what the selected ballot is, and who carries the demo holder's votes (below the panel on phones). */}
+        {/* Left column, bottom: the live demo, opening a ballot and who carries the demo holder's votes (below the panel on phones). */}
         <div className='flex flex-col gap-6 lg:col-start-1 lg:row-start-2'>
-          {(isLive || ballot.label === 'divergent-injected') && <p className='max-w-[52ch] text-[14px] text-steel'>{ballot.note}</p>}
+          <div className='flex flex-col gap-3'>
+            <div className='flex flex-wrap gap-3'>
+              {canOpen && (
+                <button
+                  type='button'
+                  onClick={open}
+                  disabled={sending}
+                  className='inline-flex h-12 items-center gap-2 rounded-md bg-cta px-6 font-semibold text-cta-ink transition-opacity hover:opacity-90 disabled:cursor-progress disabled:opacity-70'
+                >
+                  {sending && <RiLoader4Line className='size-4 animate-spin' aria-hidden />}
+                  {sending ? 'Transaction in progress…' : 'Open a ballot'}
+                </button>
+              )}
+              <a
+                href='#how'
+                className='inline-flex h-12 items-center rounded-md border border-hair px-6 font-semibold text-ink no-underline transition-colors hover:border-steel'
+              >
+                How verification works
+              </a>
+            </div>
+            <p className={cn('text-[14px] text-steel', opening.status === 'idle' && canOpen && 'max-sm:sr-only')} role='status'>
+              {agents.state === 'failed' ? (
+                <>
+                  The agents’ backend is unreachable, so no new ballot can open. The recorded ballots below are still verified in your browser.{' '}
+                  <button type='button' onClick={retryStatus} className='font-medium text-ink underline'>
+                    Retry
+                  </button>
+                </>
+              ) : paused ? (
+                <>Agents paused ({paused}). The recorded ballots below are still verified in your browser.</>
+              ) : opening.status === 'done' ? (
+                <>
+                  Ballot opened (<External href={HASHSCAN_TX(opening.tx)}>transaction</External>): the ring fills as both delegates vote
+                </>
+              ) : opening.status === 'refused' ? (
+                opening.message
+              ) : BACKEND_URL ? (
+                'Both AI delegates vote on their own within a minute'
+              ) : null}
+            </p>
+          </div>
+
           <div className='flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-6 text-[14px] text-steel'>
             <span>
-              Delegate carrying the demo holder’s votes: <b className='font-semibold text-ink'>{carrier ?? '…'}</b>
+              Shared testnet demo, today: the demo holder’s votes go to <b className='font-semibold text-ink'>{carrier ?? '…'}</b>
             </span>
             <a href='#delegation' className='inline-flex items-center gap-1 text-ink underline'>
               Change delegate

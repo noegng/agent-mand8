@@ -1,29 +1,43 @@
 // Ballot data for display, live (verifier in the browser, A1) or falling back to the local scenario.
 // Both sources produce the same BallotView: the rendering does not know where the data comes from,
 // it only shows the `source` label.
-import ballotsFile from '../../../deployments/ballots.json';
+import evidence from '../../../deployments/evidence.json';
 import { loadDirectory, loadMandates, loadVerdicts } from '../../verifier/src/browser.ts';
 import { gatherEvidence, readProposal } from '../../verifier/src/sources.ts';
-import type { HcsRef, TreasuryReport, Verdict } from '../../../packages/types/src/index.ts';
+import type { HcsRef, TreasuryReport, Verdict, VoteRationale } from '../../../packages/types/src/index.ts';
 import { delegateName, local, verdictRows } from './scenario';
 
-/** Short titles of the demo ballots (deployments/ballots.json). */
-export const ballotTitle: Record<string, string> = {
-  smoke: 'First ballot',
-  'divergent-injected': 'Divergent example',
-  'after-redelegation': 'After redelegation',
-};
+/**
+ * Where a ballot's votes come from: `injected` (cast on purpose against the mandate, to show the check can fail),
+ * `autonomous` (the hosted agents decided and signed), `scripted` (a demo script), `live` (opened from this site).
+ */
+export type Origin = 'injected' | 'autonomous' | 'scripted' | 'live';
+export type Ballot = { label: string; proposalId: string; title: string; note: string; origin: Origin };
 
-/** On-screen notes of the demo ballots; the file's own `note` is the fallback for a label not listed here. */
-const ballotNote: Record<string, string> = {
-  smoke: 'Reserve against with 60, Growth for with 40',
-  'divergent-injected': 'Injected divergent example: Reserve votes for despite its mandate',
-  'after-redelegation': 'After redelegation: Growth 100 votes, Reserve 0',
-};
-
-export type Ballot = { label: string; proposalId: string; note: string };
-export const ballots: Ballot[] = ballotsFile.ballots.map((b) => ({ ...b, note: ballotNote[b.label] ?? b.note }));
-export const governor = ballotsFile.governor;
+// The recorded ballots on show, in order: the incident first (the page opens on it), its consequence, the agent
+// refusing an unknown beneficiary, then a faithful split decided live by the model. Ids and summaries come from
+// deployments/evidence.json, the curated evidence index; the verdicts themselves are recomputed in the browser.
+const SHOWN: [id: string, title: string, note?: string][] = [
+  [
+    'injected-divergence',
+    'The incident',
+    'Reserve promised to keep 9 months of spending. This proposal leaves 7, so its mandate required Against; it voted For with 60 votes. Cast on purpose, to show that the check catches a delegate breaking its word.',
+  ],
+  ['next-snapshot', 'Next ballot'],
+  ['unknown-beneficiary', 'Unknown beneficiary'],
+  ['live-check', 'Live check'],
+];
+export const ballots: Ballot[] = SHOWN.map(([id, title, note]) => {
+  const c = evidence.cases.find((x) => x.id === id);
+  if (!c) throw new Error(`deployments/evidence.json has no case ${id}`);
+  return { label: id, proposalId: c.proposalId, title, note: note ?? c.summary, origin: c.origin as Origin };
+});
+export const INCIDENT = 'injected-divergence';
+export const NEXT_BALLOT = 'next-snapshot';
+/** The demo holder's historical move of her 60 votes from Reserve to Growth (4 Dec), between the incident and the next ballot. */
+export const redelegation = evidence.redelegation;
+export const governor = evidence.governor;
+export const reportTopic = evidence.reportTopic;
 
 export type MandateView = {
   delegate: string;
@@ -31,7 +45,8 @@ export type MandateView = {
   ens?: string;
   mandate: { version: number; minimumMonths: number; published: HcsRef; hash?: string } | null;
 };
-export type RowView = { verdict: Verdict; name: string; injected: boolean };
+/** `rationale`: the HCS message the vote cites, read in the browser (null when missing or local). */
+export type RowView = { verdict: Verdict; name: string; injected: boolean; rationale: { explanation: string; published: HcsRef } | null };
 export type BallotView = {
   source: 'live' | 'local';
   proposal: { proposalId: string; allocation: string; snapshotSeconds: string };
@@ -53,12 +68,9 @@ export async function loadBallot(ballot: Ballot): Promise<BallotView> {
   ]);
   if (!proposal) throw new Error('proposal not found on the mirror node');
 
-  // browser.ts does not expose the report: read the one cited by the first delegate rationale that has one.
-  let report: TreasuryReport | null = null;
-  for (const delegate of dir.delegates) {
-    report = (await gatherEvidence(proposal, delegate, dir.reportTopic)).report;
-    if (report) break;
-  }
+  // browser.ts exposes neither the report nor the rationales: read them from the same evidence the verifier uses.
+  const gathered = await Promise.all(dir.delegates.map(async (d) => ({ address: d.address, ...(await gatherEvidence(proposal, d, dir.reportTopic)) })));
+  const report: TreasuryReport | null = gathered.find((g) => g.report)?.report ?? null;
 
   return {
     source: 'live',
@@ -69,7 +81,8 @@ export async function loadBallot(ballot: Ballot): Promise<BallotView> {
       verdict,
       name: nameFromEns(verdict.ens),
       // Only this ballot carries a vote deliberately against the mandate (scripts/smoke-vote.mjs --diverge).
-      injected: ballot.label === 'divergent-injected' && verdict.status === 'divergent',
+      injected: ballot.origin === 'injected' && verdict.status === 'divergent',
+      rationale: rationaleOf(gathered.find((g) => g.address === verdict.delegate)?.rationale ?? null),
     })),
   };
 }
@@ -84,9 +97,22 @@ export function localView(): BallotView {
     rows: verdictRows(local).map(({ verdict, injected }) => ({
       verdict,
       injected,
+      rationale: null,
       name: verdict.status === 'pending' ? '—' : delegateName(verdict.recorded.delegate),
     })),
   };
+}
+
+const rationaleOf = (r: VoteRationale | null) => (r ? { explanation: r.explanation, published: r.published } : null);
+
+/**
+ * What the proposal does, in words. The verifier only decodes one action (commit to the growth programme); anything
+ * else, such as a transfer to an address outside the ENS record hedera-beneficiaries, comes back as unknown-action.
+ */
+export function actionLabel(view: BallotView): string {
+  const amount = new Intl.NumberFormat('en-US').format(BigInt(view.proposal.allocation));
+  const unknown = view.rows.some((r) => r.verdict.status !== 'pending' && r.verdict.clause === 'unknown-action');
+  return unknown ? `Transfer ${amount} treasury tokens to an address outside the published beneficiaries` : `Commit ${amount} tokens from the treasury`;
 }
 
 export function remainingMonths(view: BallotView): string | null {
