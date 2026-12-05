@@ -29,7 +29,7 @@ export function SiteNav({ agents, onOpen, sending }: { agents: Status | null; on
       <nav className='mx-auto flex h-16 w-full max-w-[1440px] items-center gap-6 px-5 sm:px-8 lg:px-12' aria-label='Main'>
         <a href='#ballot' className='flex items-center gap-2.5 font-semibold text-ink no-underline'>
           <Mark />
-          <span className='text-[16px] tracking-[-0.01em]'>Mandated voting delegates</span>
+          <span className='text-[16px] tracking-[-0.01em]'>Agent Mand8</span>
         </a>
         <ul className='hidden items-center gap-7 text-[14px] text-steel lg:flex'>
           {links.map(([label, href]) => (
