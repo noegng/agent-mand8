@@ -3,7 +3,7 @@
 //
 //   POST /api/ballots                       ouvre un scrutin « engager 30 000 sur 100 000 » (1 toutes les 10 min)
 //   POST /api/delegation  {"to": "reserve" | "growth"}   la détentrice déplace ses voix (scène 5)
-//   GET  /api/status                        agents, dernier scrutin, solde HBAR du compte de démo
+//   GET  /api/status                        agents, dernier scrutin, soldes, budget du modèle (docs/operations.md)
 //
 // Variables d'environnement (Railway ; Hedera testnet uniquement) :
 //   HEDERA_PRIVATE_KEY   clé de la détentrice : ouvre les scrutins et délègue (jamais envoyée au navigateur)
@@ -13,18 +13,27 @@
 //                        ou tirets : https://agentic-markets-*.vercel.app accepte les préversions du projet
 //   ANTHROPIC_API_KEY, AM_MODEL   modèle des délégués (décision n°6) ; sans clé, règle seule
 //   AM_BALLOT_COOLDOWN_SECONDS (600), AM_ALLOCATION (30000), PORT (8080)
+//   Budget de démo (A6, docs/operations.md) : AM_MODEL_DAILY_CALLS (200 appels au modèle par jour UTC, puis règle seule),
+//   AM_MIN_DELEGATE_HBAR (2 : agents en pause sous ce solde), AM_MIN_HOLDER_HBAR (5 : scrutins et délégation refusés
+//   en dessous), AM_AGENTS_PAUSED=1 (pause manuelle). Les preuves historiques restent lisibles : le vérificateur
+//   tourne dans le navigateur.
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import { Contract, Interface, JsonRpcProvider, Wallet } from "ethers";
 import { startDelegates } from "../../agent/src/main.ts";
-import { modelFromEnv } from "../../agent/src/adapters/model.ts";
+import { modelFromEnv, DEFAULT_MODEL } from "../../agent/src/adapters/model.ts";
+import { BudgetedModel, holderRefusal, pauseReason, type Balances } from "./limits.ts";
 
 const ROOT = new URL("../../../", import.meta.url);
 const MIRROR = process.env.AM_MIRROR ?? "https://testnet.mirrornode.hedera.com/api/v1";
 const PORT = Number(process.env.PORT ?? 8080);
 const COOLDOWN = Number(process.env.AM_BALLOT_COOLDOWN_SECONDS ?? 600);
 const ALLOCATION = BigInt(process.env.AM_ALLOCATION ?? 30000);
+const MODEL_DAILY_CALLS = Number(process.env.AM_MODEL_DAILY_CALLS ?? 200);
+const MIN_DELEGATE_HBAR = Number(process.env.AM_MIN_DELEGATE_HBAR ?? 2);
+const MIN_HOLDER_HBAR = Number(process.env.AM_MIN_HOLDER_HBAR ?? 5);
+const MANUAL_PAUSE = process.env.AM_AGENTS_PAUSED === "1";
 const ORIGINS = (process.env.AM_CORS_ORIGINS ?? "http://localhost:3000").split(",").map(s => s.trim()).filter(Boolean);
 
 type Deployment = {
@@ -49,23 +58,57 @@ const governor = new Contract(deployment.governor, [
 const token = new Contract(deployment.token, ["function delegate(address)", "function transfer(address, uint256) returns (bool)"], holder);
 
 // ---------- Agents (Dev B) ----------
-const agents = startDelegates({
+// Décision n°6 : Claude (AM_MODEL, claude-haiku-5-5) si ANTHROPIC_API_KEY est définie, sinon règle seule.
+// La règle chiffrée reste le garde-fou avant signature, et sert de repli si l'API échoue ou si le budget du jour est épuisé.
+const model = new BudgetedModel(modelFromEnv(), process.env.AM_MODEL || DEFAULT_MODEL, MODEL_DAILY_CALLS);
+const config = {
   governor: deployment.governor,
   reportTopic: deployment.reportTopic,
   // Seul bénéficiaire prévu par la démo (publié aussi sur ENS, `hedera-beneficiaries`) : un transfert de la
   // trésorerie vers une autre adresse vaut abstention, même si son montant respecte le mandat.
   beneficiaries: [deployment.secondHolder],
-  // Décision n°6 : Claude (AM_MODEL, claude-haiku-5-5) si ANTHROPIC_API_KEY est définie, sinon règle seule.
-  // La règle chiffrée reste le garde-fou avant signature, et sert de repli si l'API échoue.
-  model: modelFromEnv(),
+  model,
   delegates: deployment.delegates.map(d => {
     const a = accounts[d.name];
     if (!a?.key) throw new Error(`clé du délégué ${d.name} absente`);
     if (a.evm.toLowerCase() !== d.address) throw new Error(`clé du délégué ${d.name} ne correspond pas au déploiement`);
     return { name: d.name, accountId: a.id, privateKey: a.key, topic: d.topic };
   }),
-});
-let agentsRunning = true;
+};
+
+// Dernier vote réussi et dernier passage en échec, relevés dans le journal des agents (GET /api/status).
+let lastVote: { at: string; message: string } | null = null;
+let lastFailure: { at: string; message: string } | null = null;
+const log = (message: string) => {
+  console.log(`[agents] ${message}`);
+  if (/ : voted$/.test(message)) lastVote = { at: new Date().toISOString(), message };
+  else if (/échec|impossible|illisible/.test(message)) lastFailure = { at: new Date().toISOString(), message };
+};
+
+let agents: { stop(): Promise<void> } | null = null;
+let paused: string | null = null;
+let balances: Balances = {};
+let balancesAt: string | null = null;
+
+async function readBalances(): Promise<Balances> {
+  const entries = await Promise.all([["holder", deployment.holder], ...deployment.delegates.map(d => [d.name, d.accountId])]
+    .map(async ([name, account]) => [name, await hbarOf(account!)] as const));
+  return Object.fromEntries(entries);
+}
+
+/** Démarre ou met en pause les agents selon les soldes des délégués (A6). Appelé au démarrage puis chaque minute. */
+async function applyBudget() {
+  balances = await readBalances();
+  balancesAt = new Date().toISOString();
+  const delegateBalances = Object.fromEntries(deployment.delegates.map(d => [d.name, balances[d.name] ?? null]));
+  const reason = pauseReason(delegateBalances, MIN_DELEGATE_HBAR, MANUAL_PAUSE);
+  if (reason && agents) { console.warn(`[backend] agents en pause : ${reason}`); const a = agents; agents = null; await a.stop(); }
+  if (!reason && !agents && !shuttingDown) { if (paused) console.log("[backend] agents relancés"); agents = startDelegates(config, { log }); }
+  paused = reason;
+}
+let shuttingDown = false;
+const budgetTimer = setInterval(() => { applyBudget().catch(e => console.error(`[backend] budget : ${(e as Error).message}`)); }, 60_000);
+await applyBudget();
 
 // ---------- Actions ----------
 let lastBallot: { proposalId: string; snapshotSeconds: string; voteEnd: string; tx: string; openedAt: number } | null = null;
@@ -83,9 +126,9 @@ async function openBallot() {
     voteEnd: event!.args.voteEnd.toString(), tx: tx.hash, openedAt: Date.now() };
 }
 
-async function hbarBalance(): Promise<number | null> {
+async function hbarOf(account: string): Promise<number | null> {
   try {
-    const res = await fetch(`${MIRROR}/accounts/${deployment.holder}`, { signal: AbortSignal.timeout(8000) });
+    const res = await fetch(`${MIRROR}/accounts/${account}`, { signal: AbortSignal.timeout(8000) });
     return res.ok ? (await res.json()).balance.balance / 1e8 : null;
   } catch { return null; }
 }
@@ -117,14 +160,22 @@ const server = createServer(async (req, res) => {
   const path = new URL(req.url ?? "/", "http://x").pathname;
   try {
     if (req.method === "OPTIONS") return send(req, res, 204);
-    if (req.method === "GET" && path === "/api/status")
-      return send(req, res, 200, { agents: agentsRunning ? "running" : "stopped", lastBallot, hbar: await hbarBalance(),
-        governor: deployment.governor });
+    if (req.method === "GET" && path === "/api/status") {
+      const holderHbar = await hbarOf(deployment.holder);
+      return send(req, res, 200, {
+        agents: agents ? "running" : "stopped", paused, lastBallot, hbar: holderHbar, governor: deployment.governor,
+        lastVote, lastFailure, balances: { ...balances, holder: holderHbar }, balancesAt, model: model.usage(),
+        limits: { ballotCooldownSeconds: COOLDOWN, minDelegateHbar: MIN_DELEGATE_HBAR, minHolderHbar: MIN_HOLDER_HBAR, modelDailyCalls: MODEL_DAILY_CALLS },
+      });
+    }
 
     if (req.method === "POST" && path === "/api/ballots") {
+      // Tous les visiteurs partagent le même scrutin et le même délai : le 429 renvoie le scrutin déjà ouvert.
       const wait = lastBallot ? Math.ceil(COOLDOWN - (Date.now() - lastBallot.openedAt) / 1000) : 0;
-      if (wait > 0) return send(req, res, 429, { retryAfterSeconds: wait });
-      if (busy) return send(req, res, 429, { retryAfterSeconds: 10 });
+      if (wait > 0) return send(req, res, 429, { retryAfterSeconds: wait, lastBallot });
+      if (busy) return send(req, res, 429, { retryAfterSeconds: 10, lastBallot });
+      const refused = holderRefusal(await hbarOf(deployment.holder), MIN_HOLDER_HBAR) ?? (paused && `agents paused: ${paused}`);
+      if (refused) return send(req, res, 503, { error: refused, paused: true });
       busy = true;
       try { lastBallot = await openBallot(); } finally { busy = false; }
       const { openedAt, ...ballot } = lastBallot;
@@ -136,6 +187,8 @@ const server = createServer(async (req, res) => {
       const target = deployment.delegates.find(d => d.name === to);
       if (!target) return send(req, res, 400, { error: `"to" doit valoir ${deployment.delegates.map(d => d.name).join(" ou ")}` });
       if (busy) return send(req, res, 429, { retryAfterSeconds: 10 });
+      const refused = holderRefusal(await hbarOf(deployment.holder), MIN_HOLDER_HBAR);
+      if (refused) return send(req, res, 503, { error: refused, paused: true });
       busy = true;
       try {
         const tx = await token.delegate(target.address);
@@ -150,14 +203,16 @@ const server = createServer(async (req, res) => {
     return send(req, res, 500, { error: "échec de la transaction, réessayer" });
   }
 });
-server.listen(PORT, () => console.log(`[backend] http://localhost:${PORT}, CORS : ${ORIGINS.join(", ")}, modèle : ${process.env.ANTHROPIC_API_KEY ? process.env.AM_MODEL || "claude-haiku-5-5" : "règle seule"}`));
+server.listen(PORT, () => console.log(`[backend] http://localhost:${PORT}, CORS : ${ORIGINS.join(", ")}, modèle : ${model.usage().name} (${MODEL_DAILY_CALLS} appels par jour max)${paused ? `, agents en pause : ${paused}` : ""}`));
 
 // Railway envoie SIGTERM au redéploiement : on laisse les agents finir leur passage.
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.on(signal, async () => {
+    shuttingDown = true;
+    clearInterval(budgetTimer);
     server.close();
-    agentsRunning = false;
-    await agents.stop();
+    if (agents) await agents.stop();
+    agents = null;
     provider.destroy();
     process.exit(0);
   });
