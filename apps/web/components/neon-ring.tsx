@@ -2,10 +2,10 @@
 
 // The calorimeter ring drawn on a canvas: an orbiting dot field behind, the recorded split as a neon tube with light
 // flowing inside it like a liquid, and under each delegate's stretch a dashed inner ring with the vote its own mandate
-// required. A vote that broke its mandate shows as red dashes on that inner ring; the tube itself is never tinted, so
-// it always shows the true split. The ring stays anchored: Against starts at 12 o'clock and runs clockwise, the 50 %
-// mark sits at 6. A new ballot fills the ring clockwise, then the red fades in; under "reduce motion" the ring is drawn
-// once, still.
+// required. A vote that broke its mandate shows as red pigment speckled through the tube over that delegate's votes;
+// the tube keeps its colour, so it always shows the true split. The ring stays anchored: Against starts at 12 o'clock
+// and runs clockwise, the 50 % mark sits at 6. A new ballot fills the ring clockwise, then the pigment fades in; under
+// "reduce motion" the ring is drawn once, still.
 import * as React from 'react';
 
 export type Side = 'against' | 'for' | 'abstain';
@@ -18,7 +18,7 @@ const TAU = Math.PI * 2;
 const GAP = 0.014 * TAU;
 const FILL_MS = 900;
 const OUT = R + RS / 2; // outer edge of the tube
-const BLEND = 0.08; // arc (radians) over which the inner ring's colour glides from one stretch to the next
+const FADE = 0.09; // arc (radians) over which the red pigment thins out at each end of a broken stretch
 const ORDER: Side[] = ['against', 'for', 'abstain'];
 type RGB = [number, number, number];
 type Palette = Record<Side | 'ink' | 'line' | 'diverge' | 'ground', RGB> & { mono: string; sans: string };
@@ -27,9 +27,23 @@ type Segment = { side: Side; start: number; end: number };
 
 const ang = (th: number) => -Math.PI / 2 + th; // th: radians clockwise from 12 o'clock
 const rgba = (c: RGB, a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
-const mix = (a: RGB, b: RGB, k: number): RGB => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * k)) as RGB;
 const toWhite = (c: RGB, k: number): RGB => [0, 1, 2].map((i) => Math.round(c[i] + (255 - c[i]) * k)) as RGB;
 const ease = (p: number) => 1 - Math.pow(1 - p, 4);
+const smooth = (x: number) => (x >= 1 ? 1 : x <= 0 ? 0 : x * x * (3 - 2 * x));
+
+// The red pigment: fixed specks spread round the whole tube (seeded, so every render draws the same ones), each drifting
+// slowly along it; only those inside a broken stretch are drawn.
+const SPECKS = (() => {
+  let seed = 0x2f6b1d;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  return Array.from({ length: 760 }, () => ({
+    u: rnd() * TAU,
+    v: (rnd() < 0.5 ? -1 : 1) * (0.03 + rnd() * 0.06),
+    r: (rnd() * 2 - 1) * (RS / 2 - 2),
+    size: 1.1 + rnd() * 1.6,
+    a: 0.55 + rnd() * 0.45,
+  }));
+})();
 const point = (r: number, th: number) => [CX + r * Math.cos(ang(th)), CY + r * Math.sin(ang(th))] as const;
 
 /** Lays the delegates around the turn, grouped by recorded side (Against, For, Abstain), scaled by the fill progress. */
@@ -178,35 +192,51 @@ function draw(ctx: CanvasRenderingContext2D, t: number, parts: Part[], fill: num
     }
   }
 
-  // Inner ring: under each delegate's votes, what its mandate required, as one continuous dashed ring whose colour
-  // glides from stretch to stretch (conic gradient, blended over a short arc at every change, so nothing snaps). A vote
-  // that broke its mandate turns its stretch red, fading in once the ring has filled.
-  const red = Math.max(0, (fill - 0.75) / 0.25);
-  type Run = { start: number; end: number; color: RGB; alpha: number };
-  const runs: Run[] = stretches.map((s) => {
-    const k = s.side !== s.expected ? red : 0;
-    return { start: s.start, end: s.end, color: mix(pal[s.expected], pal.diverge, k), alpha: 0.72 + 0.28 * k };
-  });
-  const filled = runs.length ? runs[runs.length - 1].end : 0;
-  if (filled < TAU - 1e-6) runs.push({ start: filled, end: TAU, color: pal.line, alpha: 1 });
-  const ring = ctx.createConicGradient(ang(0), CX, CY);
-  const stop = (at: number, color: RGB, alpha: number) => ring.addColorStop(Math.min(1, Math.max(0, at / TAU)), rgba(color, alpha));
-  const first = runs[0];
-  const last = runs[runs.length - 1];
-  stop(0, mix(last.color, first.color, 0.5), (last.alpha + first.alpha) / 2);
-  for (const r of runs) {
-    const half = Math.min(BLEND / 2, (r.end - r.start) / 2);
-    stop(r.start + half, r.color, r.alpha);
-    stop(r.end - half, r.color, r.alpha);
+  // Broken mandates: red pigment speckled through the tube over the delegate's votes. The specks drift with the liquid,
+  // thin out over a short arc at each end of the stretch and fade in once the ring has filled, so the split reads
+  // first, the problem second, and nothing snaps.
+  const show = Math.max(0, (fill - 0.75) / 0.25);
+  const broken = stretches.filter((s) => s.side !== s.expected);
+  if (show > 0 && broken.length) {
+    ctx.save();
+    ctx.fillStyle = rgba(pal.diverge, 1);
+    ctx.shadowColor = rgba(pal.diverge, 0.9);
+    ctx.shadowBlur = 6;
+    for (const p of SPECKS) {
+      const th = (((p.u + t * p.v) % TAU) + TAU) % TAU;
+      let w = 0;
+      for (const s of broken) if (th > s.start && th < s.end) w = smooth((th - s.start) / FADE) * smooth((s.end - th) / FADE);
+      if (w <= 0) continue;
+      ctx.globalAlpha = show * w * p.a;
+      const [x, y] = point(R + p.r, th);
+      ctx.beginPath();
+      ctx.arc(x, y, p.size * (0.6 + 0.4 * w), 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
   }
-  stop(TAU, mix(last.color, first.color, 0.5), (last.alpha + first.alpha) / 2);
+
+  // Inner ring: under each delegate's votes, what its mandate required. Dashes flow; their phase is tied to the
+  // absolute angle so a run redrawn on top lines up with the run beneath. Unmet requirements are drawn at full strength.
+  const exp = merge(stretches, 'expected');
+  const egap = exp.length > 1 ? GAP : 0;
+  const flags = stretches.filter((s) => s.side !== s.expected);
+  const dashes = (a: number, b: number, color: RGB, alpha: number, blur: number) => {
+    if (b <= a) return;
+    ctx.lineDashOffset = -t * 16 + a * GR;
+    ctx.shadowColor = rgba(color, Math.min(1, alpha));
+    ctx.shadowBlur = blur;
+    ctx.strokeStyle = rgba(color, alpha);
+    arc(ctx, GR, a, b);
+    ctx.stroke();
+  };
   ctx.save();
   ctx.lineWidth = 6;
   ctx.setLineDash([10, 6]);
-  ctx.lineDashOffset = -t * 16;
-  ctx.strokeStyle = ring;
-  arc(ctx, GR, 0, TAU);
-  ctx.stroke();
+  if (exp.length === 0) dashes(0, TAU, pal.line, 1, 0);
+  for (const s of exp) dashes(s.start + egap / 2, s.end - egap / 2, pal[s.side], flags.length ? 0.6 : 0.75, 8);
+  const edge = (th: number) => exp.length > 1 && exp.some((e) => Math.abs(e.start - th) < 1e-6 || Math.abs(e.end - th) < 1e-6);
+  for (const s of flags) dashes(s.start + (edge(s.start) ? egap / 2 : 0), s.end - (edge(s.end) ? egap / 2 : 0), pal[s.expected], 1, 14);
   ctx.restore();
 
   // Seams where the recorded side changes (never inside a side), and the 50 % majority mark.
