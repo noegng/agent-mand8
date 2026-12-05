@@ -2,8 +2,8 @@
 
 // The calorimeter ring drawn on a canvas: an orbiting dot field behind, the recorded split as a neon tube with light
 // flowing inside it like a liquid, and under each delegate's stretch a dashed inner ring with the vote its own mandate
-// required. A vote that broke its mandate shows as red pigment speckled through the tube over that delegate's votes;
-// the tube keeps its colour, so it always shows the true split. The ring stays anchored: Against starts at 12 o'clock
+// required. A vote that broke its mandate shows as red pigment packed through the tube over that delegate's votes,
+// marked off by a red line at each end; the tube keeps its colour underneath, so it always shows the true split. The ring stays anchored: Against starts at 12 o'clock
 // and runs clockwise, the 50 % mark sits at 6. A new ballot fills the ring clockwise, then the pigment fades in; under
 // "reduce motion" the ring is drawn once, still.
 import * as React from 'react';
@@ -18,7 +18,6 @@ const TAU = Math.PI * 2;
 const GAP = 0.014 * TAU;
 const FILL_MS = 900;
 const OUT = R + RS / 2; // outer edge of the tube
-const FADE = 0.09; // arc (radians) over which the red pigment thins out at each end of a broken stretch
 const ORDER: Side[] = ['against', 'for', 'abstain'];
 type RGB = [number, number, number];
 type Palette = Record<Side | 'ink' | 'line' | 'diverge' | 'ground', RGB> & { mono: string; sans: string };
@@ -29,19 +28,18 @@ const ang = (th: number) => -Math.PI / 2 + th; // th: radians clockwise from 12 
 const rgba = (c: RGB, a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 const toWhite = (c: RGB, k: number): RGB => [0, 1, 2].map((i) => Math.round(c[i] + (255 - c[i]) * k)) as RGB;
 const ease = (p: number) => 1 - Math.pow(1 - p, 4);
-const smooth = (x: number) => (x >= 1 ? 1 : x <= 0 ? 0 : x * x * (3 - 2 * x));
 
 // The red pigment: fixed specks spread round the whole tube (seeded, so every render draws the same ones), each drifting
 // slowly along it; only those inside a broken stretch are drawn.
 const SPECKS = (() => {
   let seed = 0x2f6b1d;
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
-  return Array.from({ length: 760 }, () => ({
+  return Array.from({ length: 2400 }, () => ({
     u: rnd() * TAU,
-    v: (rnd() < 0.5 ? -1 : 1) * (0.03 + rnd() * 0.06),
-    r: (rnd() * 2 - 1) * (RS / 2 - 2),
-    size: 1.1 + rnd() * 1.6,
-    a: 0.55 + rnd() * 0.45,
+    v: 0.04 + rnd() * 0.05,
+    r: (rnd() * 2 - 1) * (RS / 2 - 2.5),
+    size: 1.3 + rnd() * 1.3,
+    a: rnd(),
   }));
 })();
 const point = (r: number, th: number) => [CX + r * Math.cos(ang(th)), CY + r * Math.sin(ang(th))] as const;
@@ -192,26 +190,46 @@ function draw(ctx: CanvasRenderingContext2D, t: number, parts: Part[], fill: num
     }
   }
 
-  // Broken mandates: red pigment speckled through the tube over the delegate's votes. The specks drift with the liquid,
-  // thin out over a short arc at each end of the stretch and fade in once the ring has filled, so the split reads
-  // first, the problem second, and nothing snaps.
+  // Broken mandates: red pigment packed through the tube over the delegate's votes, on a faint red film so it reads as
+  // one body, and a red line across the tube at each end marking where it starts and stops. The specks drift with the
+  // liquid; everything fades in once the ring has filled, so the split reads first and the problem second.
   const show = Math.max(0, (fill - 0.75) / 0.25);
-  const broken = stretches.filter((s) => s.side !== s.expected);
+  const broken = stretches.filter((s) => s.side !== s.expected && s.end - s.start > 0.002);
   if (show > 0 && broken.length) {
     ctx.save();
-    ctx.fillStyle = rgba(pal.diverge, 1);
-    ctx.shadowColor = rgba(pal.diverge, 0.9);
-    ctx.shadowBlur = 6;
-    for (const p of SPECKS) {
-      const th = (((p.u + t * p.v) % TAU) + TAU) % TAU;
-      let w = 0;
-      for (const s of broken) if (th > s.start && th < s.end) w = smooth((th - s.start) / FADE) * smooth((s.end - th) / FADE);
-      if (w <= 0) continue;
-      ctx.globalAlpha = show * w * p.a;
-      const [x, y] = point(R + p.r, th);
+    ctx.globalAlpha = show;
+    ctx.lineCap = 'butt';
+    ctx.strokeStyle = rgba(pal.diverge, 0.2);
+    ctx.lineWidth = RS - 2;
+    for (const s of broken) {
+      arc(ctx, R, s.start, s.end);
+      ctx.stroke();
+    }
+    const inside = (th: number) => broken.some((s) => th > s.start + 0.004 && th < s.end - 0.004);
+    for (const [lo, hi, alpha] of [
+      [0, 0.34, 0.6],
+      [0.34, 0.67, 0.8],
+      [0.67, 1.01, 1],
+    ]) {
+      ctx.fillStyle = rgba(pal.diverge, alpha);
       ctx.beginPath();
-      ctx.arc(x, y, p.size * (0.6 + 0.4 * w), 0, TAU);
+      for (const p of SPECKS) {
+        if (p.a < lo || p.a >= hi) continue;
+        const th = (((p.u + t * p.v) % TAU) + TAU) % TAU;
+        if (!inside(th)) continue;
+        const [x, y] = point(R + p.r, th);
+        ctx.moveTo(x + p.size, y);
+        ctx.arc(x, y, p.size, 0, TAU);
+      }
       ctx.fill();
+    }
+    ctx.strokeStyle = rgba(pal.diverge, 1);
+    ctx.shadowColor = rgba(pal.diverge, 0.9);
+    ctx.shadowBlur = 10;
+    ctx.lineWidth = 3;
+    for (const s of broken) {
+      radial(ctx, s.start, R - RS / 2 - 4, R + RS / 2 + 4);
+      if (s.end - s.start < TAU - 1e-6) radial(ctx, s.end, R - RS / 2 - 4, R + RS / 2 + 4);
     }
     ctx.restore();
   }
