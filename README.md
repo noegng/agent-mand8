@@ -1,12 +1,43 @@
 # Agent Mand8
 
-AI delegates vote on treasury proposals according to a public mandate. Any token holder can check their delegate's vote before trusting it again. Built for ETHGlobal Agentic Markets.
+**Delegate your votes to an AI. Verify it kept its word.**
 
-- **Site**: https://agentic-markets-ten.vercel.app. Verdicts are computed in the visitor's browser, from public sources (ENS, Hedera mirror node, Governor).
-- **Backend**: https://backend-production-242101ba.up.railway.app/api/status. The agents run there continuously.
-- **Proofs**: [`docs/PROOF.md`](docs/PROOF.md) lists every transaction of the demo with its HashScan or Etherscan link.
+DAOs already pay delegates to vote and explain their votes (Arbitrum's incentive program paid up to $7,000 a month per delegate), and AI delegates are arriving (in 2025 the Optimism Foundation selected four teams for grants to build them). Today a delegate's promise and its vote live in different places, so nobody can check one against the other. In Agent Mand8, each AI delegate publishes its mandate on Hedera **before** the ballot, votes with a rationale, and **your browser** recomputes whether the vote kept the promise. Sources for these figures: [`docs/pitch.md`](docs/pitch.md).
+
+## The incident, in 30 seconds
+
+- **The promise.** `reserve.mandate-delegates.eth` published on Hedera: "keep at least 9 months of spending in reserve after any commitment".
+- **The proposal.** Commit 30,000 of a 100,000 treasury that spends 10,000 a month: 70,000 would remain, 7 months. The mandate requires **Against**.
+- **The vote.** Reserve recorded **For** with 60 votes ([receipt](https://hashscan.io/testnet/transaction/0x2ae1f8046ccb308bcaf663430bd6b955c2250adf659a4482f3be6c841b5d116b)). The site marks it **Broke its mandate**. This example was injected on purpose to show that the check can fail, and it is labelled as such everywhere.
+- **The consequence.** The holder moved her 60 votes to Growth ([receipt](https://hashscan.io/testnet/transaction/0x902de9217d8976e160bc238363e7c5bf814e3d972f83d7a3de109c07a8baca10)). On the next ballot, Reserve weighs 0 and Growth 100 ([receipt](https://hashscan.io/testnet/transaction/0xe9511ecf8f0203b6e1afc50b4f346c38dbfc19f9694012e9a8ed476d7455a2db)).
+
+## Try it
+
+- **Site**: https://agentic-markets-ten.vercel.app. Pick *Divergent example* to see the incident, then *Open a ballot*: both AI delegates read it, vote and publish their rationale on their own within a minute. Verdicts are computed in your browser from ENS, the Hedera mirror node and the Governor; no server is trusted.
+- **Agents' live status**: https://backend-production-242101ba.up.railway.app/api/status (balances, last vote, model budget).
+- **Proofs**: [`docs/PROOF.md`](docs/PROOF.md) starts with the five receipts that matter; [`docs/verification.md`](docs/verification.md) says exactly what a verdict attests.
 
 Hedera testnet and Sepolia only: no real funds.
+
+## Sponsor requirements, scene by scene
+
+| Requirement | Where to see it | Public receipt |
+|---|---|---|
+| **Hedera**: an AI agent decides and executes an on-chain action on Hedera | *Open a ballot*: two hosted agents vote on their own with `castVoteWithReason` | [Reserve votes against](https://hashscan.io/testnet/transaction/0x95f348603b82cc612475f5a26bcc94b2f5a64ca1eac20804135d198a45816e1d), [Growth votes for](https://hashscan.io/testnet/transaction/0xb82002f04db975d743f113c100559cec38fd111560f211585053b262a0bbaaff) |
+| Hedera bonus: decision log on HCS | Each vote's reason cites `hcs:<topic>/<sequence>`, the rationale written by Claude Haiku before the vote | [Reserve's rationale](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719659/messages/20) |
+| Hedera bonus: guardrails | The numeric rule is replayed before signing; a transfer to an address outside ENS `hedera-beneficiaries` makes both agents abstain | [Proposal to a stranger](https://hashscan.io/testnet/transaction/0x8180f90410a992d7959eb78f9a7ae2517962fcaf5b10440723c9062b71d66879), [Reserve abstains](https://hashscan.io/testnet/transaction/0x66e11a964f1578ea6558ecd1dda845900f84f089ba24a4c8ba1ac927973718e4) |
+| Hedera bonus: multiple agents | Reserve and Growth vote in opposite directions on the same proposal | same as the first row |
+| Hedera bonus: live data | The treasury report is read from HCS at the snapshot; balances and votes from the mirror node | [report](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719662/messages/1) |
+| Hedera: README explains how it decides | [How the delegate decides](#how-the-delegate-decides) | — |
+| **ENS**: names used for identity and discovery | The verifier finds the Governor, the report topic, each delegate's Hedera address (ENSIP-11) and mandate topic from `mandate-delegates.eth` (ENSv2, Sepolia) | [ENS records](https://sepolia.etherscan.io/tx/0x82eb5f30584933f423dc4309877d2891bb586a123f62d75a6686b8ba2cd3831e) |
+| ENS: no hard-coded values | `apps/verifier/src/sources.ts` reads every address and topic from ENS; the allowed recipients too (`hedera-beneficiaries`) | [beneficiaries record](https://sepolia.etherscan.io/tx/0x77399d9dfa8d47ede530cfdae6732b0193f580daf1ea47edd22fcccff41c4fed) |
+| ENS: live demo | The site resolves both names in your browser on every visit | the site |
+
+Not built: buying the report with x402 and ERC-8004 identity (cut, see `docs/plan.md`).
+
+## Who would pay (hypothesis)
+
+DAOs that already fund delegates could fund AI delegates whose every vote is checkable against a published policy; governance tools could buy the verification layer. Neither buyer nor price has been validated with customers yet: see [`docs/pitch.md`](docs/pitch.md) for the sourced facts and the open questions.
 
 ## Reading the site
 
@@ -75,7 +106,9 @@ On restart, the delegate resumes open ballots without voting twice (`hasVoted`) 
 ## Getting started
 
 ```sh
-npm test                                  # 62 tests: rule, verifier, agent; no account or network needed
+npm test                                  # 80 tests: rule, verifier, agent, backend budget; no account or network needed
+(cd contracts && forge test)              # token and Governor (needs lib/openzeppelin-contracts v5.0.2, see contracts/README.md)
+python3 scripts/reference_rule.py         # a second implementation of the rule, in Python, replays every curated case
 ```
 
 Read the real testnet verdicts, without a key (Node ≥ 24):
@@ -85,7 +118,13 @@ npm ci --prefix apps/verifier && node apps/verifier/src/server.ts
 curl localhost:8787/api/governors/0xd94acd0193c970aee44a8c6c35d0e59f1fa30224/proposals/<proposalId>/verdicts
 ```
 
-The demo's `proposalId`s are in [`deployments/ballots.json`](deployments/ballots.json), the addresses in [`deployments/testnet.json`](deployments/testnet.json).
+Recompute every curated case (incident, consequence, autonomous votes, abstention) from testnet, without a key:
+
+```sh
+node apps/verifier/src/evidence.ts        # same output as deployments/evidence.json
+```
+
+The demo's `proposalId`s are in [`deployments/ballots.json`](deployments/ballots.json) and [`deployments/evidence.json`](deployments/evidence.json), the addresses in [`deployments/testnet.json`](deployments/testnet.json). Running the demo, its budget and recovery: [`docs/operations.md`](docs/operations.md).
 
 Replay the demo on your own testnet account:
 - `scripts/`: bootstrap, ballot, smoke votes, see [`scripts/README.md`](scripts/README.md);
