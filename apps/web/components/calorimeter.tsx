@@ -1,12 +1,13 @@
-// Calorimeter: the recorded vote split (neon outer ring) over the split the mandates expected (dashed inner ring),
-// with the readouts, the caption and the text alternative. The ring itself is drawn by NeonRing (canvas).
+// Calorimeter: the recorded vote split (neon outer ring) over what each delegate's mandate required (dashed inner
+// ring), with the readouts, the caption and the text alternative. The ring itself is drawn by NeonRing (canvas).
 // Every value comes from the verdicts recomputed in the browser; nothing here is hard-coded data.
-// For is blue, Against is amber, Abstain is steel: same design on every side, told apart by colour.
+// For is blue, Against is amber, Abstain is steel: same design on every side, told apart by colour. Red means one
+// thing only: a vote that broke its mandate.
 import * as React from 'react';
 import type { RowView } from '@/lib/ballot';
 import type { Vote } from '@/lib/scenario';
 import { cn } from '@/utils/cn';
-import { NeonRing, RING, type Fractions } from '@/components/neon-ring';
+import { NeonRing, RING, type Part } from '@/components/neon-ring';
 
 const SIDES: Vote[] = ['against', 'for', 'abstain'];
 const SIDE_LABEL: Record<Vote, string> = { against: 'Against', for: 'For', abstain: 'Abstain' };
@@ -26,10 +27,16 @@ export function splitOf(rows: RowView[], pick: 'recorded' | 'expected'): Split {
 const total = (s: Split) => s.against + s.for + s.abstain;
 export const fmtWeight = (w: bigint) => new Intl.NumberFormat('en-US').format(w);
 const percent = (w: bigint, t: bigint) => (t === 0n ? 0 : Math.round((Number(w) / Number(t)) * 100));
-const fractions = (s: Split): Fractions => {
-  const t = Number(total(s));
-  return t === 0 ? { against: 0, for: 0, abstain: 0 } : { against: Number(s.against) / t, for: Number(s.for) / t, abstain: Number(s.abstain) / t };
-};
+
+/** One ring part per confirmed vote, in row order: what was recorded, what the mandate required, and its share. */
+function partsOf(rows: RowView[], all: bigint): Part[] {
+  if (all === 0n) return [];
+  return rows.flatMap(({ verdict, name }) =>
+    verdict.status === 'pending'
+      ? []
+      : [{ side: verdict.recorded.vote, expected: verdict.expected, share: Number(verdict.recorded.weight) / Number(all), name, weight: fmtWeight(BigInt(verdict.recorded.weight)) }],
+  );
+}
 
 function Swatch({ side, className }: { side: Vote; className?: string }) {
   return (
@@ -60,10 +67,10 @@ function Readout({ side, weight, expected, all, diverging, align }: ReadoutProps
         <span className='text-[15px] text-steel'>{percent(weight, all)} %</span>
       </span>
       {expected !== weight && (
-        <span className='mt-1 flex items-center gap-2 text-[13px] text-ink'>
-          <span aria-hidden className='inline-block h-[5px] w-4 bg-ink' />
+        <span className={cn('mt-1 flex items-center gap-2 text-[13px]', diverging.length ? 'font-medium text-diverge' : 'text-steel')}>
+          <span aria-hidden className={cn('inline-block h-1 w-4', diverging.length ? 'bg-diverge' : 'bg-steel')} />
           expected <b className='font-mono font-medium'>{fmtWeight(expected)}</b>
-          {diverging.length > 0 && <span className='text-steel'>· {diverging.join(', ')}</span>}
+          {diverging.length > 0 && <span>· {diverging.join(', ')}</span>}
         </span>
       )}
     </div>
@@ -75,7 +82,11 @@ export function Calorimeter({ rows, className }: { rows: RowView[]; className?: 
   const expected = splitOf(rows, 'expected');
   const all = total(recorded);
   const pending = rows.filter((r) => r.verdict.status === 'pending').length;
-  const divergent = rows.filter((r) => r.verdict.status === 'divergent').length;
+  const broken = rows.flatMap(({ verdict, name }) =>
+    verdict.status === 'divergent'
+      ? [`${name} voted ${SIDE_LABEL[verdict.recorded.vote]} with ${fmtWeight(BigInt(verdict.recorded.weight))}; its mandate required ${SIDE_LABEL[verdict.expected]}.`]
+      : [],
+  );
 
   // Fixed anchors so a side never moves: For reads top left, Against top right (its arc always starts at 12 and
   // runs clockwise), Abstain bottom left, shown only when someone abstained or was expected to.
@@ -100,7 +111,7 @@ export function Calorimeter({ rows, className }: { rows: RowView[]; className?: 
           .map((s) => `${SIDE_LABEL[s]} ${fmtWeight(recorded[s])} (${percent(recorded[s], all)} %)`)
           .join(', ')}. Expected by the mandates: ${SIDES.filter((s) => expected[s] > 0n)
           .map((s) => `${SIDE_LABEL[s]} ${fmtWeight(expected[s])}`)
-          .join(', ')}.`;
+          .join(', ')}.${broken.length ? ` ${broken.join(' ')}` : ''}`;
 
   return (
     <figure className={cn('flex flex-col gap-4', className)}>
@@ -111,7 +122,7 @@ export function Calorimeter({ rows, className }: { rows: RowView[]; className?: 
         role='img'
         aria-label={summary}
       >
-        <NeonRing recorded={fractions(recorded)} expected={fractions(expected)} className='absolute inset-0 size-full' />
+        <NeonRing parts={partsOf(rows, all)} className='absolute inset-0 size-full' />
 
         <div
           className='pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1'
@@ -134,13 +145,13 @@ export function Calorimeter({ rows, className }: { rows: RowView[]; className?: 
       </div>
 
       <figcaption className='flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[13px] text-steel'>
-        <span className={cn('font-medium', divergent ? 'text-ink' : 'text-steel')}>
+        <span className={cn('font-medium', broken.length ? 'text-diverge' : 'text-steel')}>
           {all === 0n
             ? pending
               ? 'Waiting for the delegates’ votes to be confirmed.'
               : 'No vote recorded.'
-            : divergent
-              ? `${divergent} vote${divergent > 1 ? 's' : ''} diverge${divergent > 1 ? '' : 's'} from the mandate: the marked stretch is where the rings disagree.`
+            : broken.length
+              ? broken.join(' ')
               : pending
                 ? 'Votes confirmed so far match their mandates.'
                 : 'Every vote matches its mandate: the two rings align.'}
@@ -154,6 +165,12 @@ export function Calorimeter({ rows, className }: { rows: RowView[]; className?: 
             <span aria-hidden className='inline-block h-1.5 w-6 rounded-full bg-[linear-gradient(90deg,var(--color-for),var(--color-against))]' />
             recorded votes
           </span>
+          {broken.length > 0 && (
+            <span className='flex items-center gap-2'>
+              <span aria-hidden className='inline-block h-1.5 w-6 rounded-full bg-diverge' />
+              broke its mandate
+            </span>
+          )}
         </span>
       </figcaption>
     </figure>
