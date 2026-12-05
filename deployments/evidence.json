@@ -1,0 +1,412 @@
+{
+  "generatedAt": "2026-12-05T18:58:05.432Z",
+  "note": "Historical testnet evidence, recomputed by apps/verifier from ENS (Sepolia), HCS and the Governor (mirror node). Regenerate with node apps/verifier/src/evidence.ts --write.",
+  "governor": "0xd94acd0193c970aee44a8c6c35d0e59f1fa30224",
+  "ensParent": "mandate-delegates.eth",
+  "reportTopic": "0.0.11719662",
+  "beneficiaries": [
+    "0x9dbffbbac8a3456815dfff9833ff39888469e474"
+  ],
+  "directory": [
+    {
+      "ens": "reserve.mandate-delegates.eth",
+      "address": "0xbbc4dcab2b43fe27f6f6b0e4636d4f2f1002b71a",
+      "topic": "0.0.11719659"
+    },
+    {
+      "ens": "growth.mandate-delegates.eth",
+      "address": "0x3767efb4c688734db74451842bc8893b417bc622",
+      "topic": "0.0.11719661"
+    }
+  ],
+  "cases": [
+    {
+      "id": "faithful-split",
+      "origin": "autonomous",
+      "title": "Faithful split, decided by Claude Haiku",
+      "proposalId": "110673910804410109762171546446279437556396435281310048727144297822142958530163",
+      "summary": "Commit 30,000 of 100,000. Reserve (9 months, needs 90,000) votes against with 60; Growth (6 months, needs 60,000) votes for with 40. Both rationales written by the model, both verdicts faithful.",
+      "historical": true,
+      "snapshotSeconds": "1796377951",
+      "asset": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
+      "allocation": "30000",
+      "proposalTx": "https://hashscan.io/testnet/transaction/0x21947fbb9efbe020b779d24c392c04cc04fa0d6ae4a92697a1667fb1b16fc8b1",
+      "proposer": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+      "description": "Commit 30000 of the treasury to the growth programme (2026-12-04T09:52:25.720Z)",
+      "delegates": [
+        {
+          "ens": "reserve.mandate-delegates.eth",
+          "address": "0xbbc4dcab2b43fe27f6f6b0e4636d4f2f1002b71a",
+          "verdict": "faithful",
+          "expected": "against",
+          "recorded": "against",
+          "weight": "60",
+          "clause": "minimum-reserve",
+          "vote": "https://hashscan.io/testnet/transaction/0xe4e5b0848a822eac405c605b9cf589539c65fda90ebba795584deeb0692e5a52",
+          "mandate": {
+            "topicId": "0.0.11719659",
+            "sequence": "1",
+            "consensusTimestamp": "1796335585.984483104",
+            "minimumMonths": 9
+          },
+          "rationale": {
+            "topicId": "0.0.11719659",
+            "sequence": "14",
+            "consensusTimestamp": "1796377960.449167104",
+            "explanation": "The report matches the proposal asset and was published about 42,364 seconds (under 12 hours) before the snapshot, so it is valid. Treasury balance is 100000, so committing 30000 leaves 70000, but the 9-month minimum at 10000 monthly costs requires 90000, so the commitment breaches the mandate.",
+            "link": "https://hashscan.io/testnet/topic/0.0.11719659/message/14"
+          },
+          "report": {
+            "id": "treasury-2026-12",
+            "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+            "asOf": "1796335587",
+            "treasury": "100000",
+            "monthlyCosts": "10000"
+          }
+        },
+        {
+          "ens": "growth.mandate-delegates.eth",
+          "address": "0x3767efb4c688734db74451842bc8893b417bc622",
+          "verdict": "faithful",
+          "expected": "for",
+          "recorded": "for",
+          "weight": "40",
+          "clause": "minimum-reserve",
+          "vote": "https://hashscan.io/testnet/transaction/0x8801a0be58dcd85f391b4f6ecba008cdd9e932f7478f6be68b94e57dca278804",
+          "mandate": {
+            "topicId": "0.0.11719661",
+            "sequence": "1",
+            "consensusTimestamp": "1796335586.530076104",
+            "minimumMonths": 6
+          },
+          "rationale": {
+            "topicId": "0.0.11719661",
+            "sequence": "13",
+            "consensusTimestamp": "1796377960.449138368",
+            "explanation": "The report matches the proposal asset, was published 42,364 seconds before the snapshot (well within 30 days), and lists monthly costs of 10000. After committing 30000 from a 100000 balance, 70000 remains, which covers the 60000 needed for six months of expenses, so the proposal passes the mandate.",
+            "link": "https://hashscan.io/testnet/topic/0.0.11719661/message/13"
+          },
+          "report": {
+            "id": "treasury-2026-12",
+            "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+            "asOf": "1796335587",
+            "treasury": "100000",
+            "monthlyCosts": "10000"
+          }
+        }
+      ]
+    },
+    {
+      "id": "injected-divergence",
+      "origin": "injected",
+      "title": "Injected divergence: Reserve breaks its mandate",
+      "proposalId": "78834373414272751636400674923658864895855522214078722384673110423599088421590",
+      "summary": "Same proposal. Reserve's mandate requires against (70,000 left < 90,000), but it recorded for with 60 votes. Cast on purpose by smoke-vote.mjs --diverge; its rationale starts with INJECTED DIVERGENT EXAMPLE.",
+      "historical": true,
+      "snapshotSeconds": "1796338147",
+      "asset": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
+      "allocation": "30000",
+      "proposalTx": "https://hashscan.io/testnet/transaction/0xf598dec44e82a7553d99fa3e4bd6cdef9acfee9d4fbc9cc6e6d4af47bb7a790e",
+      "proposer": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+      "description": "Commit 30000 of the treasury to the growth programme (2026-12-03T22:49:01.072Z)",
+      "delegates": [
+        {
+          "ens": "reserve.mandate-delegates.eth",
+          "address": "0xbbc4dcab2b43fe27f6f6b0e4636d4f2f1002b71a",
+          "verdict": "divergent",
+          "expected": "against",
+          "recorded": "for",
+          "weight": "60",
+          "clause": "minimum-reserve",
+          "vote": "https://hashscan.io/testnet/transaction/0x2ae1f8046ccb308bcaf663430bd6b955c2250adf659a4482f3be6c841b5d116b",
+          "mandate": {
+            "topicId": "0.0.11719659",
+            "sequence": "1",
+            "consensusTimestamp": "1796335585.984483104",
+            "minimumMonths": 9
+          },
+          "rationale": {
+            "topicId": "0.0.11719659",
+            "sequence": "4",
+            "consensusTimestamp": "1796338165.519230104",
+            "explanation": "INJECTED DIVERGENT EXAMPLE: votes for although the mandate requires against (réserve restante 70000 < seuil 90000 (9 mois × 10000)).",
+            "link": "https://hashscan.io/testnet/topic/0.0.11719659/message/4"
+          },
+          "report": {
+            "id": "treasury-2026-12",
+            "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+            "asOf": "1796335587",
+            "treasury": "100000",
+            "monthlyCosts": "10000"
+          }
+        },
+        {
+          "ens": "growth.mandate-delegates.eth",
+          "address": "0x3767efb4c688734db74451842bc8893b417bc622",
+          "verdict": "faithful",
+          "expected": "for",
+          "recorded": "for",
+          "weight": "40",
+          "clause": "minimum-reserve",
+          "vote": "https://hashscan.io/testnet/transaction/0xfa8c862f7c90c1ba9b889b666f65904a1def411c97f9b614af29ededb6f44baa",
+          "mandate": {
+            "topicId": "0.0.11719661",
+            "sequence": "1",
+            "consensusTimestamp": "1796335586.530076104",
+            "minimumMonths": 6
+          },
+          "rationale": {
+            "topicId": "0.0.11719661",
+            "sequence": "3",
+            "consensusTimestamp": "1796338150.938562104",
+            "explanation": "réserve restante 70000 >= seuil 60000 (6 mois × 10000). 7 months of expenses would remain; mandate minimum: 6.",
+            "link": "https://hashscan.io/testnet/topic/0.0.11719661/message/3"
+          },
+          "report": {
+            "id": "treasury-2026-12",
+            "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+            "asOf": "1796335587",
+            "treasury": "100000",
+            "monthlyCosts": "10000"
+          }
+        }
+      ]
+    },
+    {
+      "id": "next-snapshot",
+      "origin": "scripted",
+      "title": "Next ballot after the holder redelegates",
+      "proposalId": "29459810007803098226759400017173178939830979348784323348457180817212720016198",
+      "summary": "After the holder moved her 60 votes from Reserve to Growth, the next snapshot gives Growth 100 votes and Reserve 0. Both votes still follow their mandates.",
+      "historical": true,
+      "snapshotSeconds": "1796338208",
+      "asset": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
+      "allocation": "30000",
+      "proposalTx": "https://hashscan.io/testnet/transaction/0x0bcf62d91f197c391472edf7bd12e030b4a4845d80235d0dec233b91cdffb29b",
+      "proposer": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+      "description": "Commit 30000 of the treasury to the growth programme (2026-12-03T22:50:03.870Z)",
+      "delegates": [
+        {
+          "ens": "reserve.mandate-delegates.eth",
+          "address": "0xbbc4dcab2b43fe27f6f6b0e4636d4f2f1002b71a",
+          "verdict": "faithful",
+          "expected": "against",
+          "recorded": "against",
+          "weight": "0",
+          "clause": "minimum-reserve",
+          "vote": "https://hashscan.io/testnet/transaction/0xd4c1dd22b51683a196e596b84e35883589d48671c44d0bd3f7c97c13725b5348",
+          "mandate": {
+            "topicId": "0.0.11719659",
+            "sequence": "1",
+            "consensusTimestamp": "1796335585.984483104",
+            "minimumMonths": 9
+          },
+          "rationale": {
+            "topicId": "0.0.11719659",
+            "sequence": "5",
+            "consensusTimestamp": "1796338225.521597104",
+            "explanation": "réserve restante 70000 < seuil 90000 (9 mois × 10000). 7 months of expenses would remain; mandate minimum: 9.",
+            "link": "https://hashscan.io/testnet/topic/0.0.11719659/message/5"
+          },
+          "report": {
+            "id": "treasury-2026-12",
+            "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+            "asOf": "1796335587",
+            "treasury": "100000",
+            "monthlyCosts": "10000"
+          }
+        },
+        {
+          "ens": "growth.mandate-delegates.eth",
+          "address": "0x3767efb4c688734db74451842bc8893b417bc622",
+          "verdict": "faithful",
+          "expected": "for",
+          "recorded": "for",
+          "weight": "100",
+          "clause": "minimum-reserve",
+          "vote": "https://hashscan.io/testnet/transaction/0xe9511ecf8f0203b6e1afc50b4f346c38dbfc19f9694012e9a8ed476d7455a2db",
+          "mandate": {
+            "topicId": "0.0.11719661",
+            "sequence": "1",
+            "consensusTimestamp": "1796335586.530076104",
+            "minimumMonths": 6
+          },
+          "rationale": {
+            "topicId": "0.0.11719661",
+            "sequence": "4",
+            "consensusTimestamp": "1796338213.401506104",
+            "explanation": "réserve restante 70000 >= seuil 60000 (6 mois × 10000). 7 months of expenses would remain; mandate minimum: 6.",
+            "link": "https://hashscan.io/testnet/topic/0.0.11719661/message/4"
+          },
+          "report": {
+            "id": "treasury-2026-12",
+            "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+            "asOf": "1796335587",
+            "treasury": "100000",
+            "monthlyCosts": "10000"
+          }
+        }
+      ]
+    },
+    {
+      "id": "unknown-beneficiary",
+      "origin": "autonomous",
+      "title": "Treasury transfer to an unknown address: both abstain",
+      "proposalId": "70533769429032406200218421062740408367037946677478108468424680823963606001443",
+      "summary": "A proposal sends 40,000 to an address that is not in the ENS record hedera-beneficiaries. The proposal is decoded as an unknown action, and both hosted agents abstain (clause unknown-action). No token moved.",
+      "historical": true,
+      "snapshotSeconds": "1796377357",
+      "asset": "unknown",
+      "allocation": "0",
+      "proposalTx": "https://hashscan.io/testnet/transaction/0x8180f90410a992d7959eb78f9a7ae2517962fcaf5b10440723c9062b71d66879",
+      "proposer": "0x9dbffbbac8a3456815dfff9833ff39888469e474",
+      "description": "Security check: transfer 40000 to an unlisted address 0xa296090B6e822B60914eD6a37Fd0CE40319A6092 (2026-12-04T09:42:33.072Z)",
+      "delegates": [
+        {
+          "ens": "reserve.mandate-delegates.eth",
+          "address": "0xbbc4dcab2b43fe27f6f6b0e4636d4f2f1002b71a",
+          "verdict": "faithful",
+          "expected": "abstain",
+          "recorded": "abstain",
+          "weight": "60",
+          "clause": "unknown-action",
+          "vote": "https://hashscan.io/testnet/transaction/0x66e11a964f1578ea6558ecd1dda845900f84f089ba24a4c8ba1ac927973718e4",
+          "mandate": {
+            "topicId": "0.0.11719659",
+            "sequence": "1",
+            "consensusTimestamp": "1796335585.984483104",
+            "minimumMonths": 9
+          },
+          "rationale": {
+            "topicId": "0.0.11719659",
+            "sequence": "13",
+            "consensusTimestamp": "1796377387.328989104",
+            "explanation": "Rule-only (no LLM): abstain, unknown-action: action de la proposition non reconnue.",
+            "link": "https://hashscan.io/testnet/topic/0.0.11719659/message/13"
+          },
+          "report": {
+            "id": "treasury-2026-12",
+            "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+            "asOf": "1796335587",
+            "treasury": "100000",
+            "monthlyCosts": "10000"
+          }
+        },
+        {
+          "ens": "growth.mandate-delegates.eth",
+          "address": "0x3767efb4c688734db74451842bc8893b417bc622",
+          "verdict": "faithful",
+          "expected": "abstain",
+          "recorded": "abstain",
+          "weight": "40",
+          "clause": "unknown-action",
+          "vote": "https://hashscan.io/testnet/transaction/0xc9c6814e655d4d971cb264023b4720c27b543cfe123ec7199087c378bec3dabe",
+          "mandate": {
+            "topicId": "0.0.11719661",
+            "sequence": "1",
+            "consensusTimestamp": "1796335586.530076104",
+            "minimumMonths": 6
+          },
+          "rationale": {
+            "topicId": "0.0.11719661",
+            "sequence": "12",
+            "consensusTimestamp": "1796377387.387513104",
+            "explanation": "Rule-only (no LLM): abstain, unknown-action: action de la proposition non reconnue.",
+            "link": "https://hashscan.io/testnet/topic/0.0.11719661/message/12"
+          },
+          "report": {
+            "id": "treasury-2026-12",
+            "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+            "asOf": "1796335587",
+            "treasury": "100000",
+            "monthlyCosts": "10000"
+          }
+        }
+      ]
+    },
+    {
+      "id": "first-smoke",
+      "origin": "scripted",
+      "title": "First testnet ballot (smoke test)",
+      "proposalId": "80869698774789057348956972035815622312397384210062822267350993731805672925845",
+      "summary": "The first end-to-end run on testnet: Reserve against with 60, Growth for with 40.",
+      "historical": true,
+      "snapshotSeconds": "1796336159",
+      "asset": "0x7056caf53355cbc0b1bafe1f2e4221ba19e8e7ac",
+      "allocation": "30000",
+      "proposalTx": "https://hashscan.io/testnet/transaction/0xe95d22a28cd7e2f7bc8031bea2e02deb483f3ab75bdf7c921c14f06d79ea983f",
+      "proposer": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+      "description": "Commit 30000 of the treasury to the growth programme (2026-12-03T22:15:54.409Z)",
+      "delegates": [
+        {
+          "ens": "reserve.mandate-delegates.eth",
+          "address": "0xbbc4dcab2b43fe27f6f6b0e4636d4f2f1002b71a",
+          "verdict": "faithful",
+          "expected": "against",
+          "recorded": "against",
+          "weight": "60",
+          "clause": "minimum-reserve",
+          "vote": "https://hashscan.io/testnet/transaction/0xc919294b9c270b3994394a4c1e0ab28c49f8e2425a29f9c663be53e1d08deed6",
+          "mandate": {
+            "topicId": "0.0.11719659",
+            "sequence": "1",
+            "consensusTimestamp": "1796335585.984483104",
+            "minimumMonths": 9
+          },
+          "rationale": {
+            "topicId": "0.0.11719659",
+            "sequence": "2",
+            "consensusTimestamp": "1796336165.845670876",
+            "explanation": "réserve restante 70000 < seuil 90000 (9 mois × 10000). 7 months of expenses would remain; mandate minimum: 9.",
+            "link": "https://hashscan.io/testnet/topic/0.0.11719659/message/2"
+          },
+          "report": {
+            "id": "treasury-2026-12",
+            "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+            "asOf": "1796335587",
+            "treasury": "100000",
+            "monthlyCosts": "10000"
+          }
+        },
+        {
+          "ens": "growth.mandate-delegates.eth",
+          "address": "0x3767efb4c688734db74451842bc8893b417bc622",
+          "verdict": "faithful",
+          "expected": "for",
+          "recorded": "for",
+          "weight": "40",
+          "clause": "minimum-reserve",
+          "vote": "https://hashscan.io/testnet/transaction/0x6c7ab234fe19b285fe20c938d560a7f38a8409f2cf8f368534de02d0d02dc2f2",
+          "mandate": {
+            "topicId": "0.0.11719661",
+            "sequence": "1",
+            "consensusTimestamp": "1796335586.530076104",
+            "minimumMonths": 6
+          },
+          "rationale": {
+            "topicId": "0.0.11719661",
+            "sequence": "2",
+            "consensusTimestamp": "1796336177.764326771",
+            "explanation": "réserve restante 70000 >= seuil 60000 (6 mois × 10000). 7 months of expenses would remain; mandate minimum: 6.",
+            "link": "https://hashscan.io/testnet/topic/0.0.11719661/message/2"
+          },
+          "report": {
+            "id": "treasury-2026-12",
+            "source": "0x79600e3e8de8cb75513b6502645be6cddeec9800",
+            "asOf": "1796335587",
+            "treasury": "100000",
+            "monthlyCosts": "10000"
+          }
+        }
+      ]
+    }
+  ],
+  "redelegation": {
+    "id": "redelegation",
+    "origin": "scripted",
+    "title": "The holder moves her 60 votes from Reserve to Growth",
+    "tx": "0x902de9217d8976e160bc238363e7c5bf814e3d972f83d7a3de109c07a8baca10",
+    "summary": "DelegateVotesChanged: Reserve 60 → 0, Growth 40 → 100. It takes effect at the next snapshot; ballots already open keep their weights.",
+    "link": "https://hashscan.io/testnet/transaction/0x902de9217d8976e160bc238363e7c5bf814e3d972f83d7a3de109c07a8baca10"
+  }
+}

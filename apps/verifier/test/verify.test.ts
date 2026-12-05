@@ -38,7 +38,9 @@ test("fidèle : le vote enregistré est celui qu'impose le mandat en vigueur au 
 
 test("divergent : Réserve vote pour alors que son mandat de 9 mois impose contre", () => {
   const base = evidence();
-  const verdict = verify(evidence({ vote: { recorded: { ...base.vote!.recorded, vote: "for" }, reason: "hcs:0.0.100/3 for (minimum-reserve)" } }));
+  // Comme l'exemple injecté du testnet : la justification annonce « pour », le vote est « pour », le mandat impose « contre ».
+  const verdict = verify(evidence({ rationale: { ...reserveRationale, vote: "for" },
+    vote: { recorded: { ...base.vote!.recorded, vote: "for" }, reason: "hcs:0.0.100/3 for (minimum-reserve)" } }));
   assert.equal(verdict.status, "divergent");
   if (verdict.status === "pending") return;
   assert.equal(verdict.expected, "against");
@@ -72,11 +74,11 @@ test("en attente : sans vote indexé, le verdict liste la pièce manquante au li
   assert.deepEqual(verify(evidence({ vote: null })), { status: "pending", missing: ["vote"] });
 });
 
-test("en attente : aucun mandat publié avant le snapshot, ni justification, ni rapport cité", () => {
+test("en attente : aucun mandat publié avant le snapshot, ni justification", () => {
   const late: Mandate = { ...reserve, published: { ...reserve.published, consensusTimestamp: "1800000011.000000000" } };
   assert.deepEqual(verify(evidence({ mandates: [late], rationale: null, report: null })),
     { status: "pending", missing: ["mandate", "rationale"] });
-  assert.deepEqual(verify(evidence({ report: null })), { status: "pending", missing: ["report"] });
+  // L'absence de rapport n'est plus une pièce manquante : c'est une donnée de la règle (bindings.test.ts).
 });
 
 test("lien vote ↔ justification : une raison qui cite un autre message HCS laisse le verdict en attente", () => {

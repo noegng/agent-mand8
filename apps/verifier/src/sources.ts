@@ -2,11 +2,11 @@
 // et l'identité des délégués sur ENS (Sepolia). Aucune adresse de délégué ni topic en dur : ENS fait foi.
 // Pas de TDD ici (team-rules §5) : test de fumée sur le scrutin réel (scripts/smoke-vote.mjs).
 
-import { createPublicClient, http, parseAbi, decodeEventLog, decodeFunctionData, defineChain, pad, toEventSelector } from "viem";
+import { createPublicClient, fallback, http, parseAbi, decodeEventLog, decodeFunctionData, defineChain, pad, toEventSelector } from "viem";
 import { sepolia } from "viem/chains";
 import { normalize } from "viem/ens";
 import type { Mandate, Proposal, TreasuryReport, VoteRationale, Vote, HcsRef } from "../../../packages/types/src/index.ts";
-import { parseReason, type Evidence } from "./verify.ts";
+import { parseReason, reportAtSnapshot, type Evidence } from "./verify.ts";
 
 // Lisible dans Node (variables d'environnement) comme dans le navigateur (valeurs par défaut).
 const env = (key: string): string | undefined => (globalThis as any).process?.env?.[key];
@@ -18,7 +18,9 @@ const hedera = createPublicClient({
     rpcUrls: { default: { http: [env("AM_HEDERA_RPC") ?? "https://testnet.hashio.io/api"] } } }),
   transport: http(),
 });
-const ens = createPublicClient({ chain: sepolia, transport: http(env("SEPOLIA_RPC") ?? "https://ethereum-sepolia-rpc.publicnode.com") });
+// Two public Sepolia RPCs that accept browser requests (CORS *): if the first fails, viem tries the second.
+const SEPOLIA_RPCS = [env("SEPOLIA_RPC") ?? "https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.gateway.tenderly.co"];
+const ens = createPublicClient({ chain: sepolia, transport: fallback(SEPOLIA_RPCS.map(url => http(url, { timeout: 10_000 }))) });
 
 const governorAbi = parseAbi([
   "function proposalSnapshot(uint256) view returns (uint256)",
@@ -30,6 +32,20 @@ const SUPPORT: Vote[] = ["against", "for", "abstain"];
 
 /** Erreur d'une source externe : le serveur répond 503 et le web propose de réessayer. */
 export class SourceUnavailable extends Error {}
+
+/**
+ * The ENS directory resolved but lacks a record the verifier needs (Governor, report topic, a delegate's address
+ * or topic). Also a 503: the web app offers a retry and the historical replay.
+ */
+export class DirectoryIncomplete extends SourceUnavailable {
+  readonly parent: string;
+  readonly missing: string[];
+  constructor(parent: string, missing: string[]) {
+    super(`ENS directory ${parent} is incomplete: missing ${missing.join(", ")}`);
+    this.parent = parent;
+    this.missing = missing;
+  }
+}
 
 async function mirror(path: string): Promise<any | null> {
   let res: Response;
@@ -49,6 +65,19 @@ export type Delegate = { ens: string; address: `0x${string}`; topic: string };
  * rapport (`hedera-report-topic`) ; chaque sous-nom résout vers l'adresse Hedera du délégué et son topic.
  */
 export async function delegatesFromEns(parent: string, labels: string[]) {
+  let found: Awaited<ReturnType<typeof readEns>>;
+  try { found = await readEns(parent, labels); }
+  catch (e) { throw new SourceUnavailable(`ENS (Sepolia) unreachable while resolving ${parent}: ${(e as Error).message.split("\n")[0]}`); }
+  const missing = [
+    ...(found.governor ? [] : [`${parent} hedera-governor`]),
+    ...(found.reportTopic ? [] : [`${parent} hedera-report-topic`]),
+    ...labels.filter(l => !found.delegates.some(d => d.ens === normalize(`${l}.${parent}`))).map(l => `${l}.${parent} address or hedera-mandate-topic`),
+  ];
+  if (missing.length) throw new DirectoryIncomplete(parent, missing);
+  return found;
+}
+
+async function readEns(parent: string, labels: string[]) {
   const name = normalize(parent);
   const [governor, reportTopic, beneficiaryList] = await Promise.all([
     ens.getEnsText({ name, key: "hedera-governor" }), ens.getEnsText({ name, key: "hedera-report-topic" }),
@@ -182,11 +211,11 @@ export async function gatherEvidence(proposal: Proposal, delegate: Delegate, rep
     : null;
   const rationale = cited ? strip<VoteRationale>(cited) : null;
 
-  // Rapport cité, publié sur le topic de la source ; asOf = seconde de son consensus HCS (docs/interfaces.md).
-  let report: TreasuryReport | null = null;
-  if (rationale && rationale.reportId !== "none" && reportTopic) {
-    const found = (await topicMessages(reportTopic)).filter(m => m.type === "report" && m.id === rationale.reportId).at(-1);
-    if (found) report = { ...strip<TreasuryReport>(found), asOf: seconds(found.published.consensusTimestamp) };
-  }
+  // Rapport en vigueur au snapshot, sur le topic de la source (submit key de la source) : choisi ici, pas d'après la
+  // citation de la justification (docs/verification.md).
+  const reports = reportTopic
+    ? (await topicMessages(reportTopic)).filter(m => m.type === "report").map(m => strip<Published<TreasuryReport>>(m))
+    : [];
+  const report = reportAtSnapshot(reports, proposal.snapshotSeconds);
   return { proposal, mandates, report, rationale, vote };
 }

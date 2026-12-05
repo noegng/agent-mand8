@@ -5,7 +5,7 @@ import type { Verdict, HcsRef } from "../../../packages/types/src/index.ts";
 import { verify, mandateAtSnapshot } from "./verify.ts";
 import { delegatesFromEns, readProposal, gatherEvidence, type Delegate } from "./sources.ts";
 
-export { SourceUnavailable } from "./sources.ts";
+export { SourceUnavailable, DirectoryIncomplete } from "./sources.ts";
 export type { Delegate } from "./sources.ts";
 
 export type Directory = {
