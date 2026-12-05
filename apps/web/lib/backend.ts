@@ -5,8 +5,15 @@ import deployment from '../../../deployments/testnet.json';
 export const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/$/, '') ?? null;
 
 export type OpenedBallot = { proposalId: string; snapshotSeconds: string; voteEnd: string; tx: string };
-export type Status = { agents: 'running' | 'stopped'; lastBallot: (OpenedBallot & { openedAt: number }) | null; hbar: number | null };
-export type Reply<T> = { ok: true; data: T } | { ok: false; error: string; retryAfterSeconds?: number };
+export type LastBallot = OpenedBallot & { openedAt: number };
+/** `paused`: why the agents are stopped (budget floor or operator), shown as is; null while they may run. */
+export type Status = { agents: 'running' | 'stopped'; paused?: string | null; lastBallot: LastBallot | null; hbar: number | null };
+/**
+ * A refused call. `retryAfterSeconds` and `lastBallot` come with a 429 (cooldown: every visitor shares the ballot
+ * already open), `paused` with a 503 (agents paused or holder below its HBAR floor). `error` is shown to the visitor.
+ */
+export type Refusal = { ok: false; error: string; retryAfterSeconds?: number; lastBallot?: LastBallot | null; paused?: boolean };
+export type Reply<T> = { ok: true; data: T } | Refusal;
 
 async function call<T>(path: string, init?: RequestInit): Promise<Reply<T>> {
   if (!BACKEND_URL) return { ok: false, error: 'backend not configured (NEXT_PUBLIC_BACKEND_URL)' };
@@ -18,8 +25,11 @@ async function call<T>(path: string, init?: RequestInit): Promise<Reply<T>> {
     });
     const body = await res.json().catch(() => ({}));
     if (res.ok) return { ok: true, data: body as T };
-    if (res.status === 429) return { ok: false, error: 'too early', retryAfterSeconds: Number(body.retryAfterSeconds) || 60 };
-    return { ok: false, error: typeof body.error === 'string' ? body.error : `error ${res.status}` };
+    if (res.status === 429)
+      return { ok: false, error: 'too early', retryAfterSeconds: Number(body.retryAfterSeconds) || 60, lastBallot: body.lastBallot ?? null };
+    // 503 reasons are written in English for visitors; other failures carry internal wording, so they get a plain one.
+    if (res.status === 503 && typeof body.error === 'string') return { ok: false, error: body.error, paused: true };
+    return { ok: false, error: `the backend could not complete it (HTTP ${res.status})` };
   } catch {
     return { ok: false, error: 'backend unreachable, please retry' };
   }

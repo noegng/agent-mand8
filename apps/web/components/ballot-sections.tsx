@@ -2,12 +2,15 @@
 // ("Mandates", "Treasury proposal", "Vote" and "Verification" screens of docs/demo-flow.md).
 // Does not know whether the data is live or local: see lib/ballot.ts.
 import { clauseLabel, fromSeconds, missingLabel, type Verdict, type Vote } from '@/lib/scenario';
-import { remainingMonths, type BallotView } from '@/lib/ballot';
+import { actionLabel, remainingMonths, reportTopic, type BallotView, type RowView } from '@/lib/ballot';
 import { fmtWeight, Swatch } from '@/components/calorimeter';
 import { cn } from '@/utils/cn';
 import { RiCheckLine, RiErrorWarningLine, RiExternalLinkLine, RiTimeLine } from '@remixicon/react';
 
 const HASHSCAN = 'https://hashscan.io/testnet';
+const MIRROR = 'https://testnet.mirrornode.hedera.com/api/v1';
+/** One HCS message on the public mirror node (JSON, base64 payload): the exact message a verdict relies on. */
+const hcsMessage = (topic: string, sequence: string) => `${MIRROR}/topics/${topic}/messages/${sequence}`;
 const voteLabel: Record<Vote, string> = { for: 'For', against: 'Against', abstain: 'Abstain' };
 
 const fmt = (amount: string) => new Intl.NumberFormat('en-US').format(BigInt(amount));
@@ -38,13 +41,99 @@ export function VerdictChip({ status }: { status: Verdict['status'] }) {
   );
 }
 
+/**
+ * Who wrote a rationale, read from how it starts: the agent's model, the rule alone (no model, or the scripted
+ * ballots of 3-4 Dec), the model overruled by the rule before signing, or a vote injected on purpose.
+ */
+function authorOf(explanation: string) {
+  if (/^INJECTED/.test(explanation)) return 'Injected by a script, against the mandate';
+  if (/^Rule guard:/.test(explanation)) return 'Model overruled by the rule before signing';
+  if (/^Rule-only|réserve restante/.test(explanation)) return 'Rule only, no model';
+  return 'Written by the model (Claude Haiku), checked by the rule before signing';
+}
+const isFrench = (text: string) => /réserve|mois|seuil|non reconnue/.test(text);
+
+/** The calculation behind one verdict, step by step, each step opening the public record it rests on. */
+function Workings({ row, view }: { row: RowView & { verdict: Exclude<Verdict, { status: 'pending' }> }; view: BallotView }) {
+  const { verdict, rationale } = row;
+  const live = view.source === 'live';
+  const months = view.mandates.find((m) => m.name === row.name)?.mandate?.minimumMonths;
+  const report = view.report;
+  const link = (href: string, label: string) => (live ? <External href={href}>{label}</External> : <span>{label} (local)</span>);
+  const left = report ? BigInt(report.treasury) - BigInt(view.proposal.allocation) : null;
+  const need = report && months !== undefined ? BigInt(months) * BigInt(report.monthlyCosts) : null;
+  const reserveRule = verdict.clause === 'minimum-reserve' && left !== null && need !== null;
+
+  return (
+    <details className='group col-span-full border-t border-line pt-2 text-[13px] text-steel'>
+      <summary className='w-fit cursor-pointer rounded text-ink underline decoration-hair hover:decoration-steel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'>
+        How this verdict was computed
+      </summary>
+      <ol className='mt-3 flex list-decimal flex-col gap-2.5 pl-5 marker:font-mono marker:text-steel'>
+        <li>
+          <b className='font-medium text-ink'>Mandate</b>, published before the snapshot:{' '}
+          {months !== undefined ? <>keep at least {months} months of spending</> : 'none found'}.{' '}
+          {link(hcsMessage(verdict.mandate.topicId, verdict.mandate.sequence), `HCS ${verdict.mandate.topicId} #${verdict.mandate.sequence}`)}
+        </li>
+        <li>
+          <b className='font-medium text-ink'>Treasury report</b> in force at the snapshot:{' '}
+          {report ? (
+            <>
+              {fmt(report.treasury)} tokens, {fmt(report.monthlyCosts)} spent a month (<span className='font-mono'>{report.id}</span>).{' '}
+              {link(`${HASHSCAN}/topic/${reportTopic}`, `HCS ${reportTopic}`)}
+            </>
+          ) : (
+            'none found'
+          )}
+        </li>
+        <li>
+          <b className='font-medium text-ink'>Rule</b>:{' '}
+          {reserveRule ? (
+            <>
+              {fmt(left!.toString())} would remain after committing {fmt(view.proposal.allocation)}; the mandate needs {months} ×{' '}
+              {fmt(report!.monthlyCosts)} = {fmt(need!.toString())}. {left! >= need! ? 'Enough' : 'Not enough'}, so the mandate requires{' '}
+            </>
+          ) : (
+            <>{clauseLabel[verdict.clause]}, so the mandate requires </>
+          )}
+          <b className='font-medium text-ink'>{voteLabel[verdict.expected]}</b>.
+        </li>
+        <li>
+          <b className='font-medium text-ink'>Rationale</b> cited by the vote ({rationale ? authorOf(rationale.explanation) : 'not found'}):
+          {rationale && (
+            <>
+              <q className='mt-1 block border-l-2 border-hair pl-3 text-ink/85 [quotes:none]'>{rationale.explanation}</q>
+              {isFrench(rationale.explanation) && (
+                <span className='mt-1 block text-[12px]'>Partly in French: written before 4 Dec, and an HCS message cannot be edited.</span>
+              )}
+              <span className='mt-1 block'>
+                {link(hcsMessage(rationale.published.topicId, rationale.published.sequence), `HCS ${rationale.published.topicId} #${rationale.published.sequence}`)}
+              </span>
+            </>
+          )}
+        </li>
+        <li>
+          <b className='font-medium text-ink'>Vote recorded</b> on the Governor (VoteCast): {voteLabel[verdict.recorded.vote]} with{' '}
+          {fmtWeight(BigInt(verdict.recorded.weight))}.{' '}
+          {link(`${HASHSCAN}/transaction/${verdict.recorded.transactionHash}`, 'receipt')}
+        </li>
+      </ol>
+      <p className={cn('mt-3 font-medium', verdict.status === 'divergent' ? 'text-diverge' : 'text-ink')}>
+        Expected {voteLabel[verdict.expected]}, recorded {voteLabel[verdict.recorded.vote]}:{' '}
+        {verdict.status === 'divergent' ? 'the vote broke the mandate.' : 'the vote follows the mandate.'}
+      </p>
+    </details>
+  );
+}
+
 /** One row per delegate under the ring: mandate, expected vote, recorded vote, verdict, receipt. */
 export function DelegateRows({ view }: { view: BallotView }) {
   const live = view.source === 'live';
   const months = remainingMonths(view);
   return (
     <ul className='flex flex-col gap-2'>
-      {view.rows.map(({ verdict, name, injected }, i) => {
+      {view.rows.map((row, i) => {
+        const { verdict, name, injected } = row;
         const mandate = view.mandates.find((m) => m.name === name);
         if (verdict.status === 'pending') {
           return (
@@ -93,6 +182,7 @@ export function DelegateRows({ view }: { view: BallotView }) {
                 {live ? <External href={`${HASHSCAN}/transaction/${tx}`}>receipt {tx.slice(0, 10)}…</External> : `receipt ${tx.slice(0, 10)}… (local)`}
               </span>
             </div>
+            <Workings row={{ ...row, verdict }} view={view} />
           </li>
         );
       })}
@@ -154,7 +244,7 @@ export function BallotDetails({ view }: { view: BallotView }) {
       <div className='flex flex-col gap-4'>
         <h3 className='text-[15px] font-semibold text-ink'>Proposal #{short(proposal.proposalId)}</h3>
         <div className='flex flex-col gap-5 rounded-xl border border-line bg-panel p-5'>
-          <p className='text-[17px] text-ink'>Commit {fmt(proposal.allocation)} tokens from the treasury</p>
+          <p className='text-[17px] text-ink'>{actionLabel(view)}</p>
           <dl className='grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4'>
             {facts.map(([k, v], i) => (
               <div key={k} className={cn('flex flex-col gap-1.5', i === facts.length - 1 && 'sm:border-l sm:border-hair sm:pl-6')}>

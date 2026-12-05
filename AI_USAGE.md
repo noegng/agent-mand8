@@ -18,7 +18,10 @@ The agents proposed options and wrote code and documents; they did not choose be
 - Reviewed and corrected by Noé: the architecture and the contracts before the build, every pull request, the security findings (Noé chose which to fix), and the facts of the pitch (unverified claims were checked against primary sources or removed).
 - Rules the agent worked under: testnet only, keys never displayed or committed, no message, form or submission sent on the team's behalf.
 
-**Dev B (Théo)**: Claude Code. *To be completed by Dev B: tasks delegated (agents, web interface), what was reviewed and corrected.*
+**Dev B (Théo)**: Claude Code.
+- Delegated: the mandate rule in `packages/mandate` and its tests, the delegate's real adapters (Governor through ethers, HCS journal, treasury report), the scheduler that resumes open ballots without voting twice, the `ClaudeModel` adapter (Haiku 5.5 with the rule guard before signing and a rule-only fallback), and the public site in `apps/web`: the vote ring, the verdict rows, the incident story, the expandable calculation and the states shown when a source or the backend fails.
+- Reviewed and corrected by Théo: every pull request before Noé merged it, and the interface in the browser at each step. The agent proposed design options as mock-ups; Théo chose between them and sent back the ones that missed the point (the red flag for a broken mandate went through an outer arc, red dashes and red pigment before the current scan). Copy was cut down on Théo's request, and every figure shown on the site was checked against the evidence on testnet.
+- Rules the agent worked under: testnet only, keys never displayed or committed, no transaction from the site's buttons during tests (they act on the shared demo), no message, form or submission sent on the team's behalf.
 
 ## Verification
 
