@@ -11,17 +11,17 @@ const HASHSCAN = 'https://hashscan.io/testnet';
 const steps = [
   {
     title: 'Mandate before the snapshot',
-    body: 'Each delegate publishes a dated, versioned mandate on Hedera HCS, under its ENS name, before the ballot’s snapshot. It cannot be rewritten after the fact.',
+    body: 'Each delegate publishes its mandate on Hedera, under its ENS name, before the snapshot. It cannot be rewritten after the fact.',
     proof: ['HCS topics', `${HASHSCAN}/topic/${deployment.delegates[0].topic}`],
   },
   {
     title: 'Vote with a rationale',
-    body: 'The agents read the proposal and the treasury report, vote on the Governor, and publish a rationale citing the report. No human in the loop.',
+    body: 'The agents read the proposal and the treasury report, vote on the Governor and publish their rationale. No human in the loop.',
     proof: ['Governor contract', `${HASHSCAN}/contract/${deployment.governor}`],
   },
   {
     title: 'Verdict in your browser',
-    body: 'This page reads ENS, the Hedera mirror node and the Governor, recomputes the vote each mandate implies, and compares it with the recorded vote.',
+    body: 'This page reads the chain, recomputes the vote each mandate requires and compares it with the recorded vote.',
     proof: ['Source on GitHub', REPO_URL],
   },
 ] as const;
@@ -33,7 +33,7 @@ function HowItWorks() {
         <div className='flex max-w-3xl flex-col gap-3'>
           <h2 className='text-[32px] leading-tight font-semibold tracking-[-0.03em] text-ink sm:text-[40px]'>How verification works</h2>
           <p className='text-[17px] leading-relaxed text-steel'>
-            A delegate is only as good as the promise you can check. The order matters: the mandate is public before the weights are frozen.
+            The order matters: the mandate is public before the votes are counted.
           </p>
         </div>
         <ol className='grid border-t border-hair pt-0 md:grid-cols-3 md:pt-8'>
@@ -62,8 +62,7 @@ function Delegation() {
         <div className='flex flex-col gap-3'>
           <h2 className='text-[32px] leading-tight font-semibold tracking-[-0.03em] text-ink sm:text-[40px]'>Choose who carries the votes</h2>
           <p className='max-w-[46ch] text-[17px] leading-relaxed text-steel'>
-            The demo holder’s votes follow one delegate. Move them to the other: the transaction is signed by the backend (the browser holds no
-            key) and the current delegate is read back on chain.
+            The demo holder’s votes follow one delegate. Move them to the other; the change applies from the next ballot.
           </p>
         </div>
         <DelegationPicker delegates={delegates} />
@@ -78,7 +77,7 @@ function Footer() {
       <div className='mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-5 py-10 text-[14px] text-steel sm:px-8 md:flex-row md:items-center md:justify-between lg:px-12'>
         <span className='flex items-center gap-2.5'>
           <Mark className='size-5' />
-          Hedera testnet and Sepolia ENS only: test funds, no real value.
+          Hedera testnet and Sepolia ENS only: test funds, no real value
         </span>
         <span className='flex flex-wrap gap-x-6 gap-y-2'>
           <a href={`${HASHSCAN}/contract/${deployment.governor}`} target='_blank' rel='noreferrer' className='underline hover:text-ink'>

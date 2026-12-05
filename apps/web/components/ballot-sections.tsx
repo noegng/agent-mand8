@@ -132,9 +132,7 @@ export function BallotDetails({ view }: { view: BallotView }) {
                     <span className='font-mono text-[34px] leading-none text-ink'>{mandate.minimumMonths}</span>
                     <span className='text-ink'>months of reserve</span>
                   </p>
-                  <p className='text-[13px] leading-relaxed text-steel'>
-                    kept after any commitment. Missing evidence or a report older than 30 days: reasoned abstention.
-                  </p>
+                  <p className='text-[13px] leading-relaxed text-steel'>kept after any commitment, or it abstains</p>
                   <p className='border-t border-line pt-3 font-mono text-[12px] text-steel'>
                     HCS{' '}
                     {live ? (

@@ -44,8 +44,8 @@ function Swatch({ side, className }: { side: Vote; className?: string }) {
       aria-hidden
       className={cn(
         'inline-block size-3 shrink-0 rounded-[3px]',
-        side === 'against' && 'bg-against shadow-[0_0_10px_-1px_var(--color-against)]',
-        side === 'for' && 'bg-for shadow-[0_0_10px_-1px_var(--color-for)]',
+        side === 'against' && 'bg-against',
+        side === 'for' && 'bg-for',
         side === 'abstain' && 'border-[1.5px] border-steel',
         className,
       )}
@@ -58,7 +58,7 @@ type ReadoutProps = { side: Vote; weight: bigint; expected: bigint; all: bigint;
 function Readout({ side, weight, expected, all, diverging, align }: ReadoutProps) {
   return (
     <div className={cn('flex flex-col gap-1', align === 'end' && 'items-end text-right', align === 'center' && 'items-center text-center')}>
-      <span className='flex items-center gap-2 text-[12px] font-semibold tracking-[0.14em] text-steel uppercase'>
+      <span className='flex items-center gap-2 text-[14px] font-medium text-steel'>
         <Swatch side={side} />
         {SIDE_LABEL[side]}
       </span>
@@ -148,13 +148,13 @@ export function Calorimeter({ rows, className }: { rows: RowView[]; className?: 
         <span className={cn('font-medium', broken.length ? 'text-diverge' : 'text-steel')}>
           {all === 0n
             ? pending
-              ? 'Waiting for the delegates’ votes to be confirmed.'
-              : 'No vote recorded.'
+              ? 'Waiting for the delegates’ votes'
+              : 'No vote recorded'
             : broken.length
               ? broken.join(' ')
               : pending
-                ? 'Votes confirmed so far match their mandates.'
-                : 'Every vote matches its mandate: the two rings align.'}
+                ? 'Votes confirmed so far match their mandates'
+                : 'Every vote matches its mandate: the two rings align'}
         </span>
         <span className='flex items-center gap-4'>
           <span className='flex items-center gap-2'>

@@ -7,7 +7,6 @@ export const REPO_URL = 'https://github.com/noegng/agentic-markets';
 
 const links = [
   ['How it works', '#how'],
-  ['Ballots', '#ballot'],
   ['Verify', '#verify'],
   ['Delegates', '#delegation'],
 ] as const;

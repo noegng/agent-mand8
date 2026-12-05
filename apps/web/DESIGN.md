@@ -51,9 +51,8 @@ typography:
     fontWeight: 500
   readout-label:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "12px"
-    fontWeight: 600
-    letterSpacing: "0.14em"
+    fontSize: "14px"
+    fontWeight: 500
   figure-xl:
     fontFamily: "JetBrains Mono, ui-monospace, monospace"
     fontSize: "52px"
@@ -223,7 +222,7 @@ A cool, slightly blue near-black ladder with one light ink, one blue accent that
 - **Body lead** (400, 17–18px, relaxed 1.625, steel, max 46–52ch): section intros and the hero subhead.
 - **Body** (400, 13–15px, steel): status lines, notes, card body, captions.
 - **Label** (500, 12px): chip text, fact terms.
-- **Readout label** (600, 12px, 0.14em, uppercase, steel): only the side names (Against / For / Abstain) attached to the ring readouts, always with a texture swatch.
+- **Readout label** (500, 14px, sentence case, steel): only the side names (Against / For / Abstain) attached to the ring readouts, always with a flat swatch (no glow).
 - **Figures** (JetBrains Mono 400): ring total 52px, side readouts 44px, mandate months 34px, proposal facts 26px, inline weights at body size; ids, ENS names, HCS topics and receipts at 11–13px.
 
 ### Named Rules

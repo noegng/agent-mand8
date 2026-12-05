@@ -143,13 +143,12 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
             <p className={cn('text-[14px] text-steel', opening.status === 'idle' && 'max-sm:sr-only')} role='status'>
               {opening.status === 'done' ? (
                 <>
-                  Ballot opened (<External href={HASHSCAN_TX(opening.tx)}>transaction</External>). Both delegates vote within a minute; the ring fills
-                  as their votes are confirmed.
+                  Ballot opened (<External href={HASHSCAN_TX(opening.tx)}>transaction</External>): the ring fills as both delegates vote
                 </>
               ) : opening.status === 'refused' ? (
                 opening.message
               ) : BACKEND_URL ? (
-                'Opens “commit 30,000 of 100,000 tokens”: both delegates vote on their own within a minute.'
+                'Both AI delegates vote on their own within a minute'
               ) : null}
             </p>
           </div>
@@ -180,7 +179,7 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
         </div>
 
         {/* Right: the instrument panel. */}
-        <div className='flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start shadow-[0_30px_90px_-40px_var(--color-glow)]'>
+        <div className='flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start'>
           <div className='flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4'>
             <p className='min-w-0 font-mono text-[13px] text-steel'>
               <span className='text-ink'>Proposal #{short(view?.proposal.proposalId ?? ballot.proposalId)}</span>
@@ -210,7 +209,7 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
             {view && waiting && (
               <p className='flex items-center gap-2 text-[13px] text-steel' role='status'>
                 <RiLoader4Line className='size-4 animate-spin' aria-hidden />
-                Transaction pending: not all agents have voted yet. Refreshing every 8 s.
+                Waiting for both delegates to vote
               </p>
             )}
 
@@ -222,17 +221,15 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
               <p className='flex items-center gap-2 rounded-lg border border-dashed border-line px-4 py-4 text-[13px] text-steel' role='status'>
                 <RiLoader4Line className='size-4 animate-spin' aria-hidden />
                 {isLive
-                  ? 'Transaction pending: the Hedera mirror is indexing the ballot…'
-                  : 'Reading ENS, the Hedera mirror and the Governor, then recomputing the verdicts in your browser…'}
+                  ? 'Waiting for the Hedera mirror…'
+                  : 'Recomputing the verdicts in your browser…'}
               </p>
             )}
           </div>
         </div>
         {/* Left column, bottom: what the selected ballot is, and who carries the demo holder's votes (below the panel on phones). */}
         <div className='flex flex-col gap-6 lg:col-start-1 lg:row-start-2'>
-          <p className='max-w-[52ch] text-[14px] text-steel'>
-            {isLive ? ballot.note : `${ballot.note}. Replay: recorded ballot, proofs already on chain.`}
-          </p>
+          {(isLive || ballot.label === 'divergent-injected') && <p className='max-w-[52ch] text-[14px] text-steel'>{ballot.note}</p>}
           <div className='flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-6 text-[14px] text-steel'>
             <span>
               Delegate carrying the demo holder’s votes: <b className='font-semibold text-ink'>{carrier ?? '…'}</b>
@@ -251,8 +248,7 @@ export function LiveBallot({ delegates, how, delegation }: { delegates: Delegate
         <div className='flex max-w-3xl flex-col gap-3'>
           <h2 className='text-[32px] leading-tight font-semibold tracking-[-0.03em] text-ink sm:text-[40px]'>What the verdict was computed from</h2>
           <p className='text-[17px] leading-relaxed text-steel'>
-            {ballotTitle[ballot.label] ?? 'Live ballot'}: the mandates each delegate had published before the snapshot, and the proposal with
-            the treasury report its rationale cites.{' '}
+            The mandates published before the snapshot, and the proposal with its treasury report.{' '}
             {view?.source === 'live' ? 'Every identifier opens on HashScan.' : 'Local demo data: identifiers are not on chain.'}
           </p>
         </div>
