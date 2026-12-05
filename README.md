@@ -1,6 +1,6 @@
-# Agentic Markets
+# Agent Mand8
 
-AI delegates vote on treasury proposals according to a public mandate. Any token holder can check their delegate's vote before trusting it again.
+AI delegates vote on treasury proposals according to a public mandate. Any token holder can check their delegate's vote before trusting it again. Built for ETHGlobal Agentic Markets.
 
 - **Site**: https://agentic-markets-ten.vercel.app. Verdicts are computed in the visitor's browser, from public sources (ENS, Hedera mirror node, Governor).
 - **Backend**: https://backend-production-242101ba.up.railway.app/api/status. The agents run there continuously.
