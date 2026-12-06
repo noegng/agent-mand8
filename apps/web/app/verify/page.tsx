@@ -1,189 +1,275 @@
-import { DelegationPicker } from '@/components/delegation-picker';
-import { LiveBallot } from '@/components/live-ballot';
-import { Mark, REPO_URL } from '@/components/site-nav';
-import { Reveal } from '@/components/reveal';
-import { SectionHead } from '@/components/section-head';
-import { short } from '@/components/ballot-sections';
-import { RiArrowRightUpLine } from '@remixicon/react';
-import deployment from '../../../../deployments/testnet.json';
+'use client';
+// The live verifier, Scope layout: the ballots in memory on the left, the selected one on an oscilloscope screen (one
+// lane per delegate, the recorded weight drawn against what its mandate required), the actions on the right, and the
+// calculation behind each verdict below. The story itself is told on the landing page; this page is the instrument.
+import * as React from 'react';
+import type { RowView, BallotView } from '@/lib/ballot';
+import {
+  Root,
+  TopBar,
+  StateLamp,
+  VerdictTag,
+  Key,
+  Ext,
+  Consequence,
+  OpenControl,
+  DelegationControl,
+  Legend,
+  summaryOf,
+  workings,
+  authorOf,
+  missingText,
+  channel,
+  channelNo,
+  ORIGIN,
+  VOTE,
+  fmt,
+  short,
+  s,
+  cx,
+} from './_verifier/kit';
+import { useVerifier, useDelegation, LIVE } from './_verifier/use-verifier';
 
-const names: Record<string, string> = { reserve: 'Reserve', growth: 'Growth' };
-const delegates = deployment.delegates.map((d) => ({ key: d.name, address: d.address, name: names[d.name] ?? d.name, minimumMonths: d.minimumMonths }));
-const HASHSCAN = 'https://hashscan.io/testnet';
+const GROW = `@keyframes scope-grow{from{transform:scaleX(0)}}
+@media (prefers-reduced-motion:no-preference){.scope-bar{animation:scope-grow 300ms var(--ease) both}}`;
 
-// The three steps of the mechanism, on one time axis: the order is the point (mandate before the snapshot, verdict
-// after the vote), so the snapshot is drawn as a mark between the first two.
-const steps = [
-  {
-    when: 'Before the snapshot',
-    title: 'The mandate is published',
-    body: 'Each delegate publishes its mandate on Hedera, under its ENS name. Once the snapshot is taken it can no longer change what the vote is judged against.',
-    proof: ['Mandate topics on HashScan', `${HASHSCAN}/topic/${deployment.delegates[0].topic}`],
-  },
-  {
-    when: 'During the vote',
-    title: 'The agent votes with a rationale',
-    body: 'Each agent reads the proposal and the treasury report, publishes its rationale on HCS, then signs a vote on the Governor that cites it. No human in the loop.',
-    proof: ['Governor contract', `${HASHSCAN}/contract/${deployment.governor}`],
-  },
-  {
-    when: 'After the vote',
-    title: 'Your browser gives the verdict',
-    body: 'This page reads the chain, recomputes the vote each mandate requires and compares it with the vote recorded. The code is public.',
-    proof: ['Verifier source on GitHub', REPO_URL],
-  },
-] as const;
+/** Recorded weight as a share of the 100-vote screen width. */
+const pct = (w: string) => Math.max(0, Math.min(100, Number(w)));
 
-/**
- * How it works, on paper: the one light surface of the page, because it is the record. On wide screens the section is
- * pinned and the three steps run sideways as the reader scrolls down (globals.css, .h-scroll); elsewhere they stack.
- */
-function HowItWorks() {
-  return (
-    <section id='how' className='on-paper h-scroll relative bg-paper text-paper-ink'>
-      <div className='h-pin'>
-        <div className='mx-auto w-full max-w-[1600px] px-5 pt-24 sm:px-8 lg:px-10 lg:pt-20'>
-          <SectionHead
-            tone='paper'
-            index='04'
-            label='How it works'
-            title='The *order* is the proof.'
-            lead='A mandate published after the votes would prove nothing. Here it is on chain before the snapshot, and the verdict is computed after the vote, from public records only.'
-          />
-        </div>
-        <div className='mt-14 lg:mt-12'>
-          <ol className='h-track flex flex-col gap-16 px-5 pb-24 sm:px-8 lg:gap-0 lg:px-10 lg:pb-0'>
-            {steps.map((step, i) => (
-              <li key={step.title} className='h-panel relative flex flex-col gap-6 border-t border-paper-ink pt-6 lg:pr-[6vw]'>
-                {i === 1 && (
-                  <span aria-hidden className='absolute -top-10 left-0 hidden h-[calc(100%+2.5rem)] border-l border-dashed border-diverge lg:block'>
-                    <span className='absolute top-0 left-2 label whitespace-nowrap text-diverge'>snapshot</span>
-                  </span>
-                )}
-                <span className='flex items-baseline justify-between gap-4 label text-paper-steel'>
-                  <span>
-                    <span className='text-paper-ink'>T+{i}</span> · {step.when}
-                  </span>
-                </span>
-                <span aria-hidden className='serif text-[clamp(6rem,10vw,10rem)] leading-[0.8] text-paper-ink'>
-                  0{i + 1}
-                </span>
-                <h3 className='display max-w-[16ch] text-[clamp(2rem,3.2vw,3.25rem)] leading-[0.98] text-paper-ink'>{step.title}</h3>
-                <p className='max-w-[46ch] text-lead text-paper-steel'>{step.body}</p>
-                <a
-                  href={step.proof[1]}
-                  target='_blank'
-                  rel='noreferrer'
-                  className='group/p inline-flex min-h-11 w-fit items-center gap-1.5 text-ui font-medium text-paper-ink underline decoration-paper-line underline-offset-4 hover:decoration-paper-ink'
-                >
-                  {step.proof[0]}
-                  <RiArrowRightUpLine className='size-4 transition-[translate] duration-300 ease-expo group-hover/p:translate-x-0.5 group-hover/p:-translate-y-0.5' aria-hidden />
-                </a>
-              </li>
-            ))}
-            <li className='h-panel flex flex-col justify-end gap-6 border-t border-paper-ink pt-6 pb-2'>
-              <span className='label text-paper-steel'>Before signing</span>
-              <p className='display max-w-[22ch] text-[clamp(1.75rem,2.6vw,2.75rem)] leading-[1.02] text-paper-ink'>
-                Claude Haiku proposes the vote and writes the rationale. The delegate then replays the mandate’s rule <span className='serif'>itself</span>.
-              </p>
-              <p className='max-w-[52ch] text-ui text-paper-steel'>
-                If the model proposes a vote the rule forbids, the rule’s vote is signed instead and the rationale says so. An abstention is a signed
-                vote too: a transfer to an address outside the published beneficiaries gets Abstain on chain.
-              </p>
-            </li>
-          </ol>
-          <div aria-hidden className='mx-5 hidden h-px bg-paper-line sm:mx-8 lg:mx-10 lg:mt-14 lg:block'>
-            <div className='h-bar h-px bg-paper-ink' />
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Delegation() {
-  return (
-    <section id='delegation' className='mx-auto grid w-full max-w-[1600px] gap-16 px-5 py-28 sm:px-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] lg:px-10 lg:py-40'>
-      <div className='flex flex-col gap-8'>
-        <SectionHead
-          index='05'
-          label='Delegates'
-          title='Choose who *carries* the votes.'
-          lead='The demo holder’s votes follow one delegate. Move them to the other; the change applies from the next snapshot.'
-        />
-        <p className='max-w-[52ch] text-meta text-steel'>
-          This is a shared testnet demo: every visitor moves the same demo holder, and the button sends a real testnet transaction. The move
-          shown with the incident (Reserve 60 → 0, Growth 40 → 100) is a recorded historical action, not this button.
+function Lane({ row, top, view }: { row: RowView; top: number; view: BallotView }) {
+  const col = channel(row.name);
+  const v = row.verdict;
+  const ens = view.mandates.find((m) => m.name === row.name)?.ens;
+  if (v.status === 'pending') {
+    return (
+      <div className='absolute inset-x-0 px-3' style={{ top: `${top}%` }}>
+        <div className='border-t border-dashed' style={{ borderColor: 'var(--dim)' }} />
+        <p className={cx(s.mono, 'mt-2 text-[12px] text-[color:var(--dim)]')}>
+          <span style={{ color: col }}>{channelNo(row.name)} {row.name}</span> · pending{ens ? ` · ${ens}` : ''}
         </p>
       </div>
-      <Reveal delay={120}>
-        <DelegationPicker delegates={delegates} />
-      </Reveal>
+    );
+  }
+  const broken = v.status === 'divergent';
+  const color = broken ? 'var(--red)' : col;
+  const w = pct(v.recorded.weight);
+  const flip = w > 55;
+  return (
+    <div className='absolute inset-x-0' style={{ top: `${top}%` }}>
+      <div className='relative h-0'>
+        <div className='scope-bar absolute left-0 h-0.5 origin-left' style={{ width: `${w}%`, background: color }} />
+        <div
+          className={cx(s.mono, 'absolute bottom-2 text-[12px] whitespace-nowrap')}
+          style={{ color, left: `${w}%`, transform: flip ? 'translateX(-100%)' : undefined, marginLeft: flip ? -8 : 8 }}
+        >
+          {channelNo(row.name)} {row.name} · {VOTE[v.recorded.vote]} {fmt(v.recorded.weight)}
+        </div>
+        <div className='absolute top-3 left-0 w-full border-t border-dashed' style={{ borderColor: 'var(--dim)', opacity: 0.6 }} />
+        <div className={cx(s.mono, 'absolute top-4 left-3 text-[12px] text-[color:var(--dim)]')}>
+          required <span style={{ color: broken ? 'var(--red)' : 'var(--ink)' }}>{VOTE[v.expected]}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Facts({ row, view }: { row: RowView; view: BallotView }) {
+  const v = row.verdict;
+  const m = view.mandates.find((x) => x.name === row.name);
+  const line = (k: string, val: React.ReactNode) => (
+    <div className={cx('grid grid-cols-[96px_minmax(0,1fr)] gap-3 border-b border-[color:var(--grid)] py-3')}>
+      <Legend className='text-[color:var(--dim)]'>{k}</Legend>
+      <div className='min-w-0 text-[15px] leading-[1.5] break-words'>{val}</div>
+    </div>
+  );
+  const w = workings(row, view);
+  return (
+    <section aria-label={`${channelNo(row.name)} ${row.name}`}>
+      <div className='flex min-h-11 items-center justify-between gap-3 border-b border-[color:var(--frame)] pb-3' style={{ color: channel(row.name) }}>
+        <h3 className={cx(s.display, 'text-[22px]')}>
+          {channelNo(row.name)} {row.name}
+        </h3>
+        <VerdictTag status={v.status} />
+      </div>
+      {line('ENS', <span className={s.mono}>{m?.ens ?? '—'}</span>)}
+      {line('Required', v.status === 'pending' ? missingText(row) : m?.mandate ? `At least ${m.mandate.minimumMonths} months · ${VOTE[v.expected]}` : VOTE[v.expected])}
+      {v.status !== 'pending' && line('Recorded', `${VOTE[v.recorded.vote]} · ${fmt(v.recorded.weight)} votes`)}
+      {row.rationale && line('Author', authorOf(row.rationale.explanation))}
+      {w?.steps.map((st, i) => (
+        <React.Fragment key={st.label}>
+          {line(
+            `${i + 1} ${st.label}`,
+            <>
+              <span>{st.text}</span>
+              <div className='mt-1 text-[13px]'>{st.href ? <Ext href={st.href}>{st.hrefLabel}</Ext> : <span className='text-[color:var(--dim)]'>{st.hrefLabel}</span>}</div>
+            </>,
+          )}
+        </React.Fragment>
+      ))}
+      {w && (
+        <p className={cx(s.mono, 'pt-3 text-[14px]')} style={{ color: w.broken ? 'var(--red)' : 'var(--ink)' }}>
+          {w.conclusion}
+        </p>
+      )}
     </section>
   );
 }
 
-const WORDMARK = 'Mand8';
-
-/** The footer: what this machine is and where it runs, then its name, set as large as the page allows. */
-function Footer() {
-  const plate: [label: string, value: React.ReactNode][] = [
-    ['Network', 'Hedera testnet · chain 296'],
-    ['Names', 'ENS on Sepolia'],
-    [
-      'Governor',
-      <a key='g' href={`${HASHSCAN}/contract/${deployment.governor}`} target='_blank' rel='noreferrer' className='underline decoration-hair underline-offset-4 hover:decoration-ink'>
-        {short(deployment.governor)}
-      </a>,
-    ],
-    ['Funds', 'Test only · no real value'],
-    [
-      'Source',
-      <a key='s' href={REPO_URL} target='_blank' rel='noreferrer' className='underline decoration-hair underline-offset-4 hover:decoration-ink'>
-        GitHub
-      </a>,
-    ],
-  ];
+function Skeleton() {
   return (
-    <footer className='overflow-clip border-t border-line'>
-      <div className='mx-auto flex w-full max-w-[1600px] flex-col gap-16 px-5 pt-20 sm:px-8 lg:px-10'>
-        <div className='flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between'>
-          <p className='display max-w-[18ch] text-[clamp(2rem,3.4vw,3.25rem)] leading-[1] text-ink'>
-            Built for ETHGlobal Agentic Markets, <span className='serif'>checkable</span> by anyone.
-          </p>
-          <dl className='grid grid-cols-2 gap-x-10 gap-y-6 sm:grid-cols-3 lg:grid-cols-5'>
-            {plate.map(([label, value]) => (
-              <div key={label} className='flex flex-col gap-2'>
-                <dt className='label text-steel'>{label}</dt>
-                <dd className='text-ui text-ink'>{value}</dd>
-              </div>
-            ))}
-          </dl>
+    <section aria-hidden>
+      <div className='h-[45px] border-b border-[color:var(--frame)]' />
+      {Array.from({ length: 9 }, (_, i) => (
+        <div key={i} className='flex h-[53px] items-center border-b border-[color:var(--grid)]'>
+          <div className='h-2 bg-[color:var(--grid)]' style={{ width: `${40 + ((i * 17) % 40)}%` }} />
         </div>
-        <div className='flex items-center gap-4 label text-steel'>
-          <Mark className='size-5' />
-          <span className='text-ink'>Agent Mand8</span>
-          <span aria-hidden className='h-px flex-1 bg-line' />
-          <span>AM-8</span>
-        </div>
-      </div>
-      {/* The name, each letter rising out of the bottom edge as the footer comes up (scroll-linked). */}
-      <p aria-hidden className='letters display mt-8 flex justify-center pb-[2vw] text-[28vw] leading-[0.8] tracking-[-0.075em] text-ink select-none'>
-        {WORDMARK.split('').map((c, i) => (
-          <span key={i} className={c === '8' ? 'serif tracking-[-0.02em] text-accent' : undefined} style={{ '--i': i } as React.CSSProperties}>
-            {c}
-          </span>
-        ))}
-      </p>
-    </footer>
+      ))}
+      <div className='h-12' />
+    </section>
   );
 }
 
-export default function Home() {
+export default function Page() {
+  const v = useVerifier();
+  const d = useDelegation();
+  const view = v.view;
+  const sum = view ? summaryOf(view) : null;
+  const rows = view ? view.rows : [];
+
   return (
-    <main className='flex min-h-screen flex-col'>
-      <LiveBallot delegates={delegates} how={<HowItWorks />} delegation={<Delegation />} />
-      <Footer />
-    </main>
+    <Root>
+      <style>{GROW}</style>
+      <TopBar v={v} />
+      <main className='mx-auto max-w-[1440px] px-5 pt-[44px] pb-20 lg:px-12'>
+        <div className='flex flex-wrap items-baseline gap-x-4 gap-y-1 pt-8 pb-6'>
+          <h1 className={cx(s.display, 'text-[28px]')}>Live verifier</h1>
+          <p className='text-[14px] text-[color:var(--dim)]'>Each vote, recomputed in your browser against its published mandate.</p>
+        </div>
+
+        <div className='grid grid-cols-1 gap-x-8 gap-y-8 lg:grid-cols-12'>
+          {/* Memory */}
+          <nav aria-label='Ballots' className='min-w-0 lg:col-span-3'>
+            <Legend className='mb-3 block text-[color:var(--dim)]'>Memory</Legend>
+            <div className='-mx-5 flex snap-x snap-mandatory gap-2 overflow-x-auto px-5 pb-2 lg:mx-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:px-0 lg:pb-0'>
+              {v.list.map((b, i) => {
+                const on = b.label === v.ballot.label;
+                const red = b.origin === 'injected';
+                return (
+                  <button
+                    key={b.label}
+                    type='button'
+                    aria-pressed={on}
+                    onClick={() => v.select(b.label)}
+                    className={cx(
+                      'relative flex min-h-[56px] w-[240px] shrink-0 snap-start items-start gap-3 border border-[color:var(--frame)] py-2.5 pr-3 pl-5 text-left transition-colors duration-150 ease-out lg:w-full lg:border-x-0 lg:border-t-0 lg:first:border-t',
+                      on ? 'bg-[color:var(--grid)]' : 'hover:bg-[color:var(--grid)]/50',
+                    )}
+                  >
+                    <span
+                      aria-hidden
+                      className='absolute inset-y-0 left-0 w-0.5 origin-left motion-safe:transition-opacity motion-safe:duration-150'
+                      style={{ background: red ? 'var(--red)' : 'var(--ch1)', opacity: on ? 1 : 0 }}
+                    />
+                    <span className={cx(s.legend, 'pt-0.5 text-[color:var(--dim)]')}>M{i + 1}</span>
+                    <span className='min-w-0 flex-1'>
+                      <span className='flex items-center gap-2 text-[15px] leading-[1.3]'>
+                        {b.label === LIVE && <span aria-hidden className='size-2 shrink-0 bg-[color:var(--ch1)]' />}
+                        {b.title}
+                      </span>
+                      <span className={cx(s.legend, 'mt-1 block')} style={{ color: red ? 'var(--red)' : 'var(--dim)' }}>
+                        {ORIGIN[b.origin]}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+
+          {/* Screen */}
+          <div className='min-w-0 lg:col-span-6'>
+            <div className='relative mt-8'>
+              <div role='group' className={s.screen} style={{ aspectRatio: '4 / 3' }} aria-label='Recorded votes against what each mandate required'>
+                <div className={cx(s.screenHead, s.legend)}>
+                  <span>
+                    #{short(v.ballot.proposalId)} · {view ? sum!.action : '…'}
+                  </span>
+                  <span>10 votes / div</span>
+                </div>
+                {view ? (
+                  <div key={`${v.ballot.label}:${view.source}`}>
+                    {rows.slice(0, 2).map((r, i) => (
+                      <Lane key={r.name} row={r} view={view} top={i === 0 ? 35 : 65} />
+                    ))}
+                  </div>
+                ) : (
+                  <div aria-hidden>
+                    {[35, 65].map((t) => (
+                      <div key={t} className='absolute inset-x-0 px-3' style={{ top: `${t}%` }}>
+                        <div className='h-0.5 w-1/3 bg-[color:var(--grid)] motion-safe:animate-pulse' />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className='mt-4 flex min-h-[44px] flex-col justify-center gap-2'>
+              <p className='text-[15px] leading-[1.5] text-[color:var(--dim)]'>
+                {sum ? (
+                  <>
+                    {sum.action} · <span className={s.mono}>{sum.left}</span> months left · snapshot <span className={s.mono}>{sum.snapshot}</span>
+                  </>
+                ) : (
+                  'Reading the ballot…'
+                )}
+              </p>
+              <StateLamp v={v} />
+            </div>
+            {v.state === 'local' && (
+              <p role='alert' className='mt-3 flex flex-wrap items-center gap-x-4 border border-[color:var(--red)] px-4 py-3 text-[14px] leading-[1.5]'>
+                <span className='min-w-0 flex-1'>Hedera or ENS did not answer: this is the local example, same rule, identifiers not on chain.</span>
+                <Key onClick={v.retry} busy={v.rereading}>Retry</Key>
+              </p>
+            )}
+            {v.liveFailed && (
+              <p role='alert' className='mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border border-[color:var(--red)] px-4 py-3 text-[14px] leading-[1.5]'>
+                <span className='min-w-0 flex-1'>The live ballot could not be read from Hedera.</span>
+                <Key onClick={v.retry} busy={v.rereading}>Retry</Key>
+              </p>
+            )}
+            {v.waiting && <p className={cx(s.legend, 'mt-3 text-[color:var(--ch1)]')}>Waiting for both delegates to vote…</p>}
+            <Consequence ballot={v.ballot} select={v.select} className='mt-4' />
+          </div>
+
+          {/* Actions */}
+          <aside className='flex min-w-0 flex-col gap-8 lg:col-span-3'>
+            <OpenControl v={v} />
+            <div className='flex flex-col gap-3 border-t border-[color:var(--grid)] pt-6'>
+              <h2 className={cx(s.display, 'text-[18px]')}>Who carries the demo holder’s votes</h2>
+              <DelegationControl d={d} />
+            </div>
+            {v.checked && (
+              <div className='flex flex-col items-start gap-3 border-t border-[color:var(--grid)] pt-6'>
+                <p className='text-[14px] leading-[1.5] text-[color:var(--dim)]'>{v.checked}</p>
+                <Key onClick={v.retry} busy={v.rereading}>Verify again</Key>
+              </div>
+            )}
+          </aside>
+        </div>
+
+        {/* Measurements */}
+        <section className='mt-14 border-t border-[color:var(--frame)] pt-4' aria-label='Measurements'>
+          <Legend className='mb-4 block text-[color:var(--dim)]'>Measurements</Legend>
+          <div className='grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-2'>
+            {view ? rows.map((r) => <Facts key={r.name} row={r} view={view} />) : (
+              <>
+                <Skeleton />
+                <Skeleton />
+              </>
+            )}
+          </div>
+        </section>
+      </main>
+    </Root>
   );
 }

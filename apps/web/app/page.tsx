@@ -1,13 +1,10 @@
-import localFont from 'next/font/local';
 import Link from 'next/link';
 import { ballot, chain, delegates, HASHSCAN, incident, product, REPO_URL, short, steps } from './_trace/facts';
+import { display, mono } from './_trace/fonts';
 import { Mark as Logo } from './_trace/logo';
 import { TraceLayer } from './_trace/trace-layer';
 import s from './_trace/trace.module.css';
 
-// Red Hat Display for the headlines, Red Hat Mono for every legend and readout: an instrument's two voices.
-const display = localFont({ src: './_trace/fonts/red-hat-display.woff2', variable: '--font-rhd', weight: '300 900', display: 'swap' });
-const mono = localFont({ src: './_trace/fonts/red-hat-mono.woff2', variable: '--font-rhm', weight: '300 700', display: 'swap' });
 
 const ROOT = 'trace-root';
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ');
