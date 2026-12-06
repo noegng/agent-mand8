@@ -7,7 +7,7 @@ Two developers, each working with a Claude Code agent. The product itself also u
 Taken by the developers, recorded with their date in [`docs/decisions.md`](docs/decisions.md):
 - **Noé (Dev A)**: the idea (AI voting delegates with a public mandate), the demo flow and its "wow" moment, the work split and file ownership, the stack (Foundry, Hedera Agent Kit JS, Node/TypeScript), the HCS message conventions, the delegates' model (Claude Haiku 5.5), the freeze time and the cut order; the business model and the pitch.
 - **Noé and Théo**: hosting (Vercel front end, Railway backend, verifier in the browser).
-- **Théo (Dev B)**: the interface design of the public site: the live verifier on `/verify` (the vote ring and the red flag for a broken mandate) and the landing page on `/` (the incident drawn as a trace: both delegates' votes rise to 60/40, the broken mandate falls to 0, and its logo).
+- **Théo (Dev B)**: the interface design of the public site: the live verifier on `/verify` (an oscilloscope screen with one lane per delegate, chosen among five layouts the agent built) and the landing page on `/` (the incident drawn as a trace: both delegates' votes rise to 60/40, the broken mandate falls to 0, and its logo).
 
 The agents proposed options and wrote code and documents; they did not choose between options. Every change reached `main` through a pull request reviewed and merged by a developer.
 
