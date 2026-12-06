@@ -7,7 +7,7 @@ Two developers, each working with a Claude Code agent. The product itself also u
 Taken by the developers, recorded with their date in [`docs/decisions.md`](docs/decisions.md):
 - **Noé (Dev A)**: the idea (AI voting delegates with a public mandate), the demo flow and its "wow" moment, the work split and file ownership, the stack (Foundry, Hedera Agent Kit JS, Node/TypeScript), the HCS message conventions, the delegates' model (Claude Haiku 5.5), the freeze time and the cut order; the business model and the pitch.
 - **Noé and Théo**: hosting (Vercel front end, Railway backend, verifier in the browser).
-- **Théo (Dev B)**: the interface design of the public site (the vote ring and the red flag for a broken mandate).
+- **Théo (Dev B)**: the interface design of the public site: the live verifier on `/verify` (the vote ring and the red flag for a broken mandate) and the landing page on `/` (the incident drawn as a trace: both delegates' votes rise to 60/40, the broken mandate falls to 0, and its logo).
 
 The agents proposed options and wrote code and documents; they did not choose between options. Every change reached `main` through a pull request reviewed and merged by a developer.
 
@@ -20,7 +20,7 @@ The agents proposed options and wrote code and documents; they did not choose be
 
 **Dev B (Théo)**: Claude Code.
 - Delegated: the mandate rule in `packages/mandate` and its tests, the delegate's real adapters (Governor through ethers, HCS journal, treasury report), the scheduler that resumes open ballots without voting twice, the `ClaudeModel` adapter (Haiku 5.5 with the rule guard before signing and a rule-only fallback), and the public site in `apps/web`: the vote ring, the verdict rows, the incident story, the expandable calculation and the states shown when a source or the backend fails.
-- Reviewed and corrected by Théo: every pull request before Noé merged it, and the interface in the browser at each step. The agent proposed design options as mock-ups; Théo chose between them and sent back the ones that missed the point (the red flag for a broken mandate went through an outer arc, red dashes and red pigment before the current scan). Copy was cut down on Théo's request, and every figure shown on the site was checked against the evidence on testnet.
+- Reviewed and corrected by Théo: every pull request before Noé merged it, and the interface in the browser at each step. The agent proposed design options as mock-ups; Théo chose between them and sent back the ones that missed the point (the red flag for a broken mandate went through an outer arc, red dashes and red pigment before the current scan). For the landing page, the agent built ten design directions as working pages; Théo kept one, asked for the incident curve to be redrawn as the vote split, and picked the logo among five. Copy was cut down on Théo's request, and every figure shown on the site was checked against the evidence on testnet.
 - Rules the agent worked under: testnet only, keys never displayed or committed, no transaction from the site's buttons during tests (they act on the shared demo), no message, form or submission sent on the team's behalf.
 
 ## Verification

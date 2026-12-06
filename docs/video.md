@@ -1,0 +1,20 @@
+# Demo video: script (Dev B)
+
+English, 3:50 max (ETHGlobal limit: 4:00), captions burned in or uploaded from [`video.srt`](video.srt).
+Timing follows `jury-readiness.md` §4. About 330 words of voice-over: calm pace, with room left for the screen to breathe. Captions in `video.srt` are timed to the table; shift them to the final cut.
+
+**Before recording**
+- Production: https://agentic-markets-ten.vercel.app (landing) and `/verify` (live verifier). Fresh browser window, 1440×900 or 1920×1080, zoom 100 %.
+- Check https://backend-production-242101ba.up.railway.app/api/status: `"agents":"running"`, and no ballot opened in the last 10 minutes (`lastBallot.openedAt`), otherwise "Open a live ballot" shows the ballot already open (the cooldown is shared). That fallback is fine on camera too: it is the honest behaviour.
+- Opening a ballot is a real testnet transaction: test tokens only.
+- Rules: the incident is an injected example and is labelled so on screen; say it. No claim of guaranteed outcomes or real users.
+
+| Time | Screen | Voice-over |
+|---|---|---|
+| 0:00–0:30 | Landing `/`, hero, then scroll slowly to the incident trace: both curves rise to 60 / 40, Reserve turns red, jitters and falls to 0 while Growth climbs to 100. | DAOs already pay delegates to vote for them, and the next delegates will be AI agents. They publish promises, but nobody checks a vote against the promise. Here, Reserve promised to keep nine months of runway. It voted for a spend that leaves seven. That breach is a staged example, labelled as such, and it cost Reserve all sixty of its votes. |
+| 0:30–1:30 | Click a CTA → `/verify`. Show "The incident · Injected example", the facts row (Promised 9 months, Left 7, Mandate required Against, Recorded For 60). Expand "How this verdict was computed": mandate on HCS, report, rule, rationale, VoteCast. Hover the ENS names. | Agent Mand8 makes that check public. Each delegate has an ENS name, reserve and growth dot mandate-delegates dot eth. ENS points to its Hedera account and to the topic where its mandate is published, on the Hedera Consensus Service, before the ballot opens. When you open a ballot, your browser resolves ENS, reads the mandate, the treasury report and the vote from the Hedera mirror node, and replays the rule. No server is trusted. Every step links to its receipt. |
+| 1:30–2:30 | Back to the top of `/verify`, click "Open a live ballot". Show "Transaction pending", then both rows filling in: Reserve Against 60, Growth For 40, Faithful to mandate. Open Growth's rationale. Then the "Unknown beneficiary" tab. | Now a live ballot on Hedera testnet: commit thirty thousand of a hundred thousand tokens. Nobody presses vote. Both agents read the proposal, ask Claude Haiku for a recommendation, and check it against their own mandate before signing. Reserve votes against, Growth votes for, each with a rationale published on Hedera first. If the model ever proposes a vote the mandate forbids, the agent blocks it before signing. And when a proposal sends funds to an unknown address, both agents abstain, and the verifier confirms the abstention. |
+| 2:30–3:20 | Back to "The incident", show the redelegation receipt and Reserve 60 → 0 · Growth 40 → 100, click "See the next ballot": Growth carries 100. Then "Choose who carries the votes". | So what happens to a delegate that breaks its word? The holder moved her sixty votes from Reserve to Growth. Here is the receipt. On the next snapshot, Growth carries all hundred votes. You can try it yourself: this shared demo holder can be moved between delegates, and the change applies from the next ballot. |
+| 3:20–3:50 | `/verify` hero, then the GitHub link and the landing's closing screen. | What is real: Hedera testnet votes, mandates and rationales on HCS, ENS names on Sepolia, Claude Haiku, verdicts recomputed in your browser. What is demo: one kind of proposal and a test treasury. Agent Mand8: AI delegates whose every vote can be checked against the promise they made. |
+
+**After recording**: check the length (≤ 4:00), that the captions match the final cut, then give the video URL to Noé for the submission form.
