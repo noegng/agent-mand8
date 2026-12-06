@@ -1,5 +1,5 @@
 // Calorimeter: the recorded vote split (neon outer ring) over what each delegate's mandate required (dashed inner
-// ring), with the readouts, the caption and the text alternative. The ring itself is drawn by NeonRing (canvas).
+// ring), the side readouts and the text alternative. The ring itself is drawn by NeonRing (canvas).
 // Every value comes from the verdicts recomputed in the browser; nothing here is hard-coded data.
 // For is blue, Against is amber, Abstain is steel: same design on every side, told apart by colour. Red means one
 // thing only: a vote that broke its mandate.
@@ -8,6 +8,7 @@ import type { RowView } from '@/lib/ballot';
 import type { Vote } from '@/lib/scenario';
 import { cn } from '@/utils/cn';
 import { NeonRing, RING, type Part } from '@/components/neon-ring';
+import { Count } from '@/components/count';
 
 const SIDES: Vote[] = ['against', 'for', 'abstain'];
 const SIDE_LABEL: Record<Vote, string> = { against: 'Against', for: 'For', abstain: 'Abstain' };
@@ -38,12 +39,12 @@ function partsOf(rows: RowView[], all: bigint): Part[] {
   );
 }
 
-function Swatch({ side, className }: { side: Vote; className?: string }) {
+export function Swatch({ side, className }: { side: Vote; className?: string }) {
   return (
     <span
       aria-hidden
       className={cn(
-        'inline-block size-3 shrink-0 rounded-[3px]',
+        'inline-block size-2.5 shrink-0 rounded-full',
         side === 'against' && 'bg-against',
         side === 'for' && 'bg-for',
         side === 'abstain' && 'border-[1.5px] border-steel',
@@ -53,67 +54,22 @@ function Swatch({ side, className }: { side: Vote; className?: string }) {
   );
 }
 
-/** `off`: the weight recorded on this side by delegates whose mandate required another side; `offBy`: who they are. */
-type ReadoutProps = { side: Vote; weight: bigint; expected: bigint; all: bigint; off: bigint; offBy: string[]; align: 'start' | 'end' | 'center' };
-
-function Readout({ side, weight, expected, all, off, offBy, align }: ReadoutProps) {
-  return (
-    <div className={cn('flex flex-col gap-1', align === 'end' && 'items-end text-right', align === 'center' && 'items-center text-center')}>
-      <span className='flex items-center gap-2 text-[14px] font-medium text-steel'>
-        <Swatch side={side} />
-        {SIDE_LABEL[side]}
-      </span>
-      <span className='flex items-baseline gap-2 font-mono'>
-        <span className='text-[44px] leading-none text-ink'>{fmtWeight(weight)}</span>
-        <span className='text-[15px] text-steel'>{percent(weight, all)} %</span>
-      </span>
-      {off > 0n && (
-        <span className={cn('mt-1 flex flex-col gap-0.5 text-[13px] font-medium text-diverge', align === 'end' && 'items-end', align === 'center' && 'items-center')}>
-          <span className='flex items-center gap-2' title={offBy.join(', ')}>
-            <span aria-hidden className='inline-block h-1 w-4 rounded-full bg-diverge' />
-            <b className='font-mono font-medium'>{fmtWeight(off)}</b> off-mandate
-          </span>
-          <span className='font-mono text-[12px]'>
-            {percent(off, weight)} % of {SIDE_LABEL[side]}
-          </span>
-        </span>
-      )}
-      {expected !== weight && (
-        <span className='flex items-center gap-2 text-[13px] text-steel'>
-          <span aria-hidden className='inline-block h-1 w-4 bg-steel' />
-          expected <b className='font-mono font-medium'>{fmtWeight(expected)}</b>
-        </span>
-      )}
-    </div>
-  );
-}
-
-export function Calorimeter({ rows, className }: { rows: RowView[]; className?: string }) {
-  const recorded = splitOf(rows, 'recorded');
-  const expected = splitOf(rows, 'expected');
-  const all = total(recorded);
-  const pending = rows.filter((r) => r.verdict.status === 'pending').length;
-  const broken = rows.flatMap(({ verdict, name }) =>
+/** The broken mandates, one sentence each, for the caption and the text alternative. */
+function brokenLines(rows: RowView[]) {
+  return rows.flatMap(({ verdict, name }) =>
     verdict.status === 'divergent'
       ? [`${name} voted ${SIDE_LABEL[verdict.recorded.vote]} with ${fmtWeight(BigInt(verdict.recorded.weight))}; its mandate required ${SIDE_LABEL[verdict.expected]}.`]
       : [],
   );
+}
 
-  // Fixed anchors so a side never moves: For reads top left, Against top right (its arc always starts at 12 and
-  // runs clockwise), Abstain bottom left, shown only when someone abstained or was expected to.
-  const offRows = (side: Vote) => rows.filter((r) => r.verdict.status === 'divergent' && r.verdict.recorded.vote === side);
-  const shown = (s: Vote) => s !== 'abstain' || recorded.abstain > 0n || expected.abstain > 0n;
-  const readout = (side: Vote, align: ReadoutProps['align']) => (
-    <Readout
-      side={side}
-      weight={recorded[side]}
-      expected={expected[side]}
-      all={all}
-      align={align}
-      off={offRows(side).reduce((sum, r) => sum + (r.verdict.status === 'divergent' ? BigInt(r.verdict.recorded.weight) : 0n), 0n)}
-      offBy={offRows(side).map((r) => r.name)}
-    />
-  );
+/** The ring on its own, with the total in the middle and the legend underneath. */
+export function RingDisplay({ rows }: { rows: RowView[] }) {
+  const recorded = splitOf(rows, 'recorded');
+  const expected = splitOf(rows, 'expected');
+  const all = total(recorded);
+  const pending = rows.filter((r) => r.verdict.status === 'pending').length;
+  const broken = brokenLines(rows);
 
   const summary =
     all === 0n
@@ -127,67 +83,98 @@ export function Calorimeter({ rows, className }: { rows: RowView[]; className?: 
           .join(', ')}.${broken.length ? ` ${broken.join(' ')}` : ''}`;
 
   return (
-    <figure className={cn('flex flex-col gap-4', className)}>
-      {/* On phones the readouts move below, so the ring's empty side margins are cropped by the panel. */}
-      <div
-        className='relative w-full max-sm:-mx-[24%] max-sm:w-[148%]'
-        style={{ aspectRatio: `${RING.W} / ${RING.H}` }}
-        role='img'
-        aria-label={summary}
-      >
-        <NeonRing parts={partsOf(rows, all)} className='absolute inset-0 size-full' />
-
-        <div
-          className='pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1'
-          style={{ left: '50%', top: `${(RING.CY / RING.H) * 100}%` }}
-        >
-          <span className='font-mono text-[clamp(32px,5vw,52px)] leading-none text-ink'>{all === 0n ? '—' : fmtWeight(all)}</span>
-          <span className='text-[15px] text-steel'>{all === 0n ? (pending ? 'awaiting votes' : 'no votes') : 'votes'}</span>
+    <figure className='flex w-full flex-col items-center gap-4'>
+      {/* Settles as the hero scrolls away (scroll-linked), after spinning in on the first visit. */}
+      <div className='intro-ring w-full max-w-[680px]'>
+        <div className='relative w-full' style={{ aspectRatio: `${RING.W} / ${RING.H}` }} role='img' aria-label={summary}>
+          <NeonRing parts={partsOf(rows, all)} className='ring-settle absolute inset-0 size-full' />
+          <div
+            className='pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2 select-none'
+            style={{ left: '50%', top: `${(RING.CY / RING.H) * 100}%` }}
+          >
+            {all === 0n ? (
+              <span className='figure text-[clamp(48px,7vw,96px)] leading-none text-ink'>—</span>
+            ) : (
+              <Count value={Number(all)} className='figure text-[clamp(48px,7vw,96px)] leading-none text-ink' />
+            )}
+            <span className='label text-steel'>{all === 0n ? (pending ? 'awaiting votes' : 'no votes') : 'votes cast'}</span>
+          </div>
         </div>
-
-        {/* Readouts in fixed corners (wide screens); below the ring on narrow ones, in the same order. */}
-        <div className='absolute top-[3%] left-0 hidden sm:block'>{readout('for', 'start')}</div>
-        <div className='absolute top-[3%] right-0 hidden sm:block'>{readout('against', 'end')}</div>
-        {shown('abstain') && <div className='absolute bottom-[3%] left-0 hidden sm:block'>{readout('abstain', 'start')}</div>}
       </div>
-
-      <div className='flex flex-wrap justify-center gap-x-10 gap-y-4 sm:hidden'>
-        {(['for', 'against', 'abstain'] as Vote[]).filter(shown).map((s) => (
-          <React.Fragment key={s}>{readout(s, 'center')}</React.Fragment>
-        ))}
-      </div>
-
-      <figcaption className='flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[13px] text-steel'>
-        <span className={cn('font-medium', broken.length ? 'text-diverge' : 'text-steel')}>
-          {all === 0n
-            ? pending
-              ? 'Waiting for the delegates’ votes'
-              : 'No vote recorded'
-            : broken.length
-              ? broken.join(' ')
-              : pending
-                ? 'Votes confirmed so far match their mandates'
-                : 'Every vote matches its mandate: the two rings align'}
+      <figcaption className='flex flex-wrap items-center justify-center gap-x-5 gap-y-2 label text-steel'>
+        <span className='flex items-center gap-2'>
+          <span aria-hidden className='inline-block h-px w-5 border-t-2 border-dashed border-steel' />
+          required by the mandates
         </span>
-        <span className='flex items-center gap-4'>
-          <span className='flex items-center gap-2'>
-            <span aria-hidden className='inline-block h-1 w-6 bg-[repeating-linear-gradient(90deg,var(--color-steel)_0_6px,transparent_6px_9px)]' />
-            expected by mandates
-          </span>
-          <span className='flex items-center gap-2'>
-            <span aria-hidden className='inline-block h-1.5 w-6 rounded-full bg-[linear-gradient(90deg,var(--color-for),var(--color-against))]' />
-            recorded votes
-          </span>
-          {broken.length > 0 && (
-            <span className='flex items-center gap-2'>
-              <span aria-hidden className='inline-block h-1.5 w-6 rounded-full bg-[linear-gradient(90deg,transparent,var(--color-diverge)_70%,color-mix(in_oklab,var(--color-diverge),white_35%))]' />
-              broke its mandate
-            </span>
-          )}
+        <span className='flex items-center gap-2'>
+          <span aria-hidden className='inline-block h-1.5 w-5 rounded-full bg-[linear-gradient(90deg,var(--color-for),var(--color-against))]' />
+          recorded on chain
         </span>
+        {broken.length > 0 && (
+          <span className='flex items-center gap-2 text-diverge'>
+            <span aria-hidden className='inline-block h-0.5 w-5 rounded-full bg-diverge' />
+            broke its mandate
+          </span>
+        )}
       </figcaption>
     </figure>
   );
 }
 
-export { Swatch };
+/** One side of the vote: the recorded weight, its share, and how far it sits from what the mandates required. */
+function Readout({ side, weight, expected, all, off }: { side: Vote; weight: bigint; expected: bigint; all: bigint; off: bigint }) {
+  const share = percent(weight, all);
+  const want = percent(expected, all);
+  return (
+    <div className='flex flex-col gap-3 border-t border-line pt-4'>
+      <div className='flex items-center justify-between gap-3 label text-steel'>
+        <span className='flex items-center gap-2 text-ink'>
+          <Swatch side={side} />
+          {SIDE_LABEL[side]}
+        </span>
+        <Count value={share} suffix='%' />
+      </div>
+      <Count value={Number(weight)} className='figure text-[clamp(3.5rem,6vw,5.5rem)] leading-[0.85] text-ink' />
+      {/* Recorded share as a bar, the mandates' share as a tick on the same scale. Bars grow with scaleX. */}
+      <div className='relative h-1 w-full rounded-full bg-line' aria-hidden>
+        <div
+          className={cn(
+            'absolute inset-0 origin-left rounded-full transition-[scale] duration-1000 ease-expo',
+            side === 'for' ? 'bg-for' : side === 'against' ? 'bg-against' : 'bg-steel',
+          )}
+          style={{ scale: `${share / 100} 1` }}
+        />
+        <div className='absolute inset-0 origin-left rounded-full bg-diverge transition-[scale] delay-150 duration-1000 ease-expo' style={{ scale: `${percent(off, all) / 100} 1` }} />
+        <div className='absolute -top-1.5 h-4 w-px bg-ink transition-[left] duration-1000 ease-expo' style={{ left: `calc(${want}% - ${want === 100 ? 1 : 0}px)` }} />
+      </div>
+      <p className='flex flex-col gap-0.5 text-meta text-steel'>
+        <span>
+          Mandates required <b className='font-mono font-medium text-ink'>{fmtWeight(expected)}</b>
+        </span>
+        {off > 0n && (
+          <span className='font-medium text-diverge'>
+            <b className='font-mono font-medium'>{fmtWeight(off)}</b> cast against a mandate
+          </span>
+        )}
+      </p>
+    </div>
+  );
+}
+
+/** For, Against, and Abstain when anyone abstained or was expected to. */
+export function Readouts({ rows }: { rows: RowView[] }) {
+  const recorded = splitOf(rows, 'recorded');
+  const expected = splitOf(rows, 'expected');
+  const all = total(recorded);
+  const offOf = (side: Vote) =>
+    rows.reduce((sum, { verdict }) => sum + (verdict.status === 'divergent' && verdict.recorded.vote === side ? BigInt(verdict.recorded.weight) : 0n), 0n);
+  const shown = (s: Vote) => s !== 'abstain' || recorded.abstain > 0n || expected.abstain > 0n;
+
+  return (
+    <div className='grid grid-cols-2 gap-x-8 gap-y-8'>
+      {(['for', 'against', 'abstain'] as Vote[]).filter(shown).map((side) => (
+        <Readout key={side} side={side} weight={recorded[side]} expected={expected[side]} all={all} off={offOf(side)} />
+      ))}
+    </div>
+  );
+}

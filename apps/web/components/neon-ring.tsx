@@ -1,23 +1,26 @@
 'use client';
 
-// The calorimeter ring drawn on a canvas: an orbiting dot field behind, the recorded split as a neon tube with light
-// flowing inside it like a liquid, and under each delegate's stretch a dashed inner ring with the vote its own mandate
-// required. A vote that broke its mandate shows as a red scan over that delegate's votes: a faint red film, a pulse
+// The calorimeter ring drawn on a canvas: a graduated bezel around it, the recorded split as a neon tube with light
+// flowing inside it like a liquid and its glow set as a band of ASCII glyphs, and under each delegate's stretch a dashed inner ring with the vote its own mandate
+// required. A vote that broke its mandate shows as a red scan over that delegate's votes: a red bracket outside the tube, a pulse
 // that sweeps the stretch and leaves a trail in the colour the mandate required, and a thin red tick at each end that
 // brightens as the pulse leaves or reaches it. The tube keeps its colour underneath, so it always shows the true split.
 // The ring stays anchored: Against starts at 12 o'clock and runs clockwise, the 50 % mark sits at 6. A new ballot fills
-// the ring clockwise, then the scan fades in; under "reduce motion" the ring is drawn once, still.
+// the ring clockwise (once per session), then the scan fades in; moving to another ballot turns the old split into the
+// new one instead of refilling. Under "reduce motion" the ring is drawn once, still.
 import * as React from 'react';
 
 export type Side = 'against' | 'for' | 'abstain';
 /** One delegate's confirmed vote: its recorded side, the side its mandate required, and its share of the turn. */
 export type Part = { side: Side; expected: Side; share: number; name: string; weight: string };
 
-export const RING = { W: 760, H: 580, CX: 380, CY: 285, R: 212, RS: 30, GR: 168 } as const;
-const { W, H, CX, CY, R, RS, GR } = RING;
+export const RING = { W: 640, H: 600, CX: 320, CY: 292, R: 212, RS: 30, GR: 168 } as const;
+const { W, CX, CY, R, RS, GR } = RING;
 const TAU = Math.PI * 2;
 const GAP = 0.014 * TAU;
 const FILL_MS = 900;
+const MORPH_MS = 450;
+const INTRO_KEY = 'agent-mand8:ring-filled';
 const SCAN_S = 2.4; // one sweep of the scan over a broken stretch
 const OUT = R + RS / 2; // outer edge of the tube
 const ORDER: Side[] = ['against', 'for', 'abstain'];
@@ -30,6 +33,7 @@ const ang = (th: number) => -Math.PI / 2 + th; // th: radians clockwise from 12 
 const rgba = (c: RGB, a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 const toWhite = (c: RGB, k: number): RGB => [0, 1, 2].map((i) => Math.round(c[i] + (255 - c[i]) * k)) as RGB;
 const ease = (p: number) => 1 - Math.pow(1 - p, 4);
+const easeInOut = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
 
 const point = (r: number, th: number) => [CX + r * Math.cos(ang(th)), CY + r * Math.sin(ang(th))] as const;
 
@@ -114,14 +118,15 @@ function tick(ctx: CanvasRenderingContext2D, th: number, glow: number, red: RGB)
 
 function readPalette(): Palette {
   const css = getComputedStyle(document.documentElement);
-  const probe = document.createElement('canvas').getContext('2d')!;
+  // Painted then read back as a pixel: the tokens are oklch() (or color-mix), which fillStyle does not hand back as RGB.
+  const probe = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!;
   const rgb = (name: string, fallback: string): RGB => {
+    probe.clearRect(0, 0, 1, 1);
     probe.fillStyle = fallback;
     probe.fillStyle = css.getPropertyValue(name).trim() || fallback;
-    const v = String(probe.fillStyle);
-    if (v.startsWith('#')) return [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)) as RGB;
-    const m = v.match(/[\d.]+/g) ?? ['0', '0', '0'];
-    return [Number(m[0]), Number(m[1]), Number(m[2])];
+    probe.fillRect(0, 0, 1, 1);
+    const [red, green, blue] = probe.getImageData(0, 0, 1, 1).data;
+    return [red, green, blue];
   };
   const body = getComputedStyle(document.body);
   return {
@@ -132,29 +137,91 @@ function readPalette(): Palette {
     line: rgb('--color-line', '#18253a'),
     diverge: rgb('--color-diverge', '#f0505f'),
     ground: rgb('--color-ground', '#05080e'),
-    mono: body.getPropertyValue('--font-mono').trim() || 'ui-monospace, monospace',
+    mono: css.getPropertyValue('--font-geist-mono').trim() || body.getPropertyValue('--font-mono').trim() || 'ui-monospace, monospace',
     sans: body.getPropertyValue('--font-sans').trim() || 'ui-sans-serif, system-ui, sans-serif',
   };
 }
 
-function draw(ctx: CanvasRenderingContext2D, t: number, parts: Part[], fill: number, pal: Palette) {
-  // Orbiting dot field, kept clear of the tube so its glow stays clean and dimmed in the centre.
-  for (let k = 0, r = 110; r < 440; r += 18, k++) {
-    if (Math.abs(r - R) < 46 || Math.abs(r - GR) < 12) continue;
-    const n = Math.round((TAU * r) / 16);
-    const speed = (0.05 + 0.02 * (k % 3)) * (k % 2 ? 1 : -1);
-    const inner = GR - 10;
-    const fade = r < inner ? Math.max(0, (r - inner * 0.55) / (inner * 0.45)) * 0.6 : 1;
-    ctx.fillStyle = rgba(pal.abstain, (0.42 - (r - 110) / 1100) * fade);
+// The tube's glow, set in type: a band of glyphs hugging its outer edge, densest against the tube, in the colour of
+// the side it lights, rippling with the liquid inside. Cells are laid out once; each frame only picks a glyph.
+const CELL = 9;
+const RAMP = ' .·:-=+*#';
+const HALO: { x: number; y: number; th: number; d: number }[] = [];
+for (let y = CELL / 2; y < RING.H; y += CELL) {
+  for (let x = CELL / 2; x < W; x += CELL) {
+    const d = Math.hypot(x - CX, y - CY) - OUT;
+    if (d < 2 || d > 26) continue;
+    const th = (Math.atan2(y - CY, x - CX) + Math.PI / 2 + TAU) % TAU;
+    HALO.push({ x, y, th, d });
+  }
+}
+
+function halo(ctx: CanvasRenderingContext2D, t: number, rec: Segment[], gap: number, pal: Palette) {
+  ctx.save();
+  ctx.font = `500 ${CELL + 2}px ${pal.mono}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const c of HALO) {
+    const seg = rec.find((s) => c.th >= s.start + gap / 2 && c.th <= s.end - gap / 2);
+    if (!seg) continue;
+    const k = Math.exp(-(((c.d - 2) / 12) ** 2)) * (0.3 + 0.7 * liquid(c.th, t, 0));
+    const i = Math.min(RAMP.length - 1, Math.floor(k * RAMP.length));
+    if (i <= 0) continue;
+    ctx.fillStyle = rgba(pal[seg.side], 0.2 + 0.65 * k);
+    ctx.fillText(RAMP[i], c.x, c.y);
+  }
+  ctx.restore();
+}
+
+const SWEEP_MS = 1400; // one radar turn when a verdict lands
+const SCAN_LOOP_MS = 1700; // one turn while the verdicts are still being recomputed
+const BEAM = 1.2; // radians of afterglow behind the beam
+
+/** The radar: a beam turning clockwise over the instrument with a fading wake. `sweep` is the beam's angle. */
+function radar(ctx: CanvasRenderingContext2D, sweep: number, pal: Palette) {
+  ctx.save();
+  if (typeof ctx.createConicGradient === 'function') {
+    const g = ctx.createConicGradient(ang(sweep - BEAM), CX, CY);
+    g.addColorStop(0, rgba(pal.for, 0));
+    g.addColorStop(BEAM / TAU, rgba(pal.for, 0.14));
+    g.addColorStop(BEAM / TAU + 0.002, rgba(pal.for, 0));
+    g.addColorStop(1, rgba(pal.for, 0));
+    ctx.fillStyle = g;
     ctx.beginPath();
-    for (let i = 0; i < n; i++) {
-      const [x, y] = point(r, (i / n) * TAU + t * speed);
-      if (x < -4 || x > W + 4 || y < -4 || y > H + 4) continue;
-      ctx.moveTo(x + 1.3, y);
-      ctx.arc(x, y, 1.3, 0, TAU);
-    }
+    ctx.arc(CX, CY, OUT + 44, 0, TAU);
+    ctx.arc(CX, CY, GR - 26, TAU, 0, true);
     ctx.fill();
   }
+  ctx.strokeStyle = rgba(toWhite(pal.for, 0.5), 0.75);
+  ctx.shadowColor = rgba(pal.for, 0.9);
+  ctx.shadowBlur = 10;
+  ctx.lineWidth = 1.5;
+  radial(ctx, sweep, GR - 26, OUT + 44);
+  ctx.restore();
+}
+
+function draw(ctx: CanvasRenderingContext2D, t: number, parts: Part[], fill: number, pal: Palette, sweep: number | null) {
+  // A graduated bezel outside the tube: 100 fine ticks, a longer one every tenth, one per percentage point of the
+  // vote. Static and faint, so the space around the ring stays quiet and the reading stays in the tube.
+  ctx.save();
+  for (let i = 0; i < 100; i++) {
+    const major = i % 10 === 0;
+    // Ticks the radar beam has just passed glow, then fade back.
+    const behind = sweep === null ? Infinity : (sweep - (i / 100) * TAU + TAU * 2) % TAU;
+    const lit = behind < 0.9 ? 1 - behind / 0.9 : 0;
+    ctx.strokeStyle = lit > 0 ? rgba(toWhite(pal.for, 0.3 * lit), (major ? 0.42 : 0.16) + 0.6 * lit) : rgba(pal.abstain, major ? 0.42 : 0.16);
+    ctx.lineWidth = major ? 1.5 : 1;
+    radial(ctx, (i / 100) * TAU, OUT + 30, OUT + (major ? 40 : 35));
+  }
+  // The inner guide circle, where the mandates' dashed ring runs.
+  ctx.strokeStyle = rgba(pal.line, 1);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(CX, CY, GR - 18, 0, TAU);
+  ctx.stroke();
+  ctx.restore();
+
+  if (sweep !== null) radar(ctx, sweep, pal);
 
   const stretches = layout(parts, fill);
   const rec = merge(stretches, 'side');
@@ -178,10 +245,7 @@ function draw(ctx: CanvasRenderingContext2D, t: number, parts: Part[], fill: num
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     ctx.lineCap = 'butt';
-    for (const [blur, alpha, lw] of [
-      [46, 0.22, RS + 18],
-      [18, 0.32, RS + 4],
-    ]) {
+    for (const [blur, alpha, lw] of [[16, 0.22, RS + 4]]) {
       ctx.shadowColor = rgba(c, 0.95 * pulse);
       ctx.shadowBlur = blur;
       ctx.strokeStyle = rgba(c, alpha * pulse);
@@ -210,7 +274,9 @@ function draw(ctx: CanvasRenderingContext2D, t: number, parts: Part[], fill: num
     }
   }
 
-  // Broken mandates: the scan. A red film over the delegate's votes, feathered at both ends; a pulse that sweeps the
+  halo(ctx, t, rec, gap, pal);
+
+  // Broken mandates: the scan. A faint red film and a red bracket outside the tube along the delegate's votes; a pulse that sweeps the
   // stretch every SCAN_S seconds, red at its head with a trail in the colour the mandate required; a thin red tick
   // across the tube at each end, faded at the rims, that brightens as the pulse leaves or reaches it. Everything fades
   // in once the ring has filled, so the split reads first and the problem second.
@@ -227,21 +293,20 @@ function draw(ctx: CanvasRenderingContext2D, t: number, parts: Part[], fill: num
       const a = s.start + 0.006;
       const b = s.end - 0.006;
       if (b <= a) continue;
-      let film: string | CanvasGradient = rgba(pal.diverge, 0.34);
-      if (conic) {
-        const fe = Math.min(0.03, (b - a) / 4);
-        const g = ctx.createConicGradient(ang(0), CX, CY);
-        g.addColorStop(at(a), rgba(pal.diverge, 0.1));
-        g.addColorStop(at(a + fe), rgba(pal.diverge, 0.34));
-        g.addColorStop(at(b - fe), rgba(pal.diverge, 0.34));
-        g.addColorStop(at(b), rgba(pal.diverge, 0.1));
-        film = g;
-      }
+      // A faint film keeps the tube's own colour readable; the red lives in a bracket just outside the tube, so the
+      // broken stretch is marked without washing the split pink.
       ctx.shadowBlur = 0;
-      ctx.strokeStyle = film;
+      ctx.strokeStyle = rgba(pal.diverge, 0.12);
       ctx.lineWidth = RS - 2;
       arc(ctx, R, a, b);
       ctx.stroke();
+      ctx.strokeStyle = rgba(pal.diverge, 0.95);
+      ctx.shadowColor = rgba(pal.diverge, 0.8);
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = 2;
+      arc(ctx, OUT + 28, a, b);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
 
       if (conic) {
         const head = a + (b - a) * ease(p);
@@ -301,26 +366,34 @@ function draw(ctx: CanvasRenderingContext2D, t: number, parts: Part[], fill: num
   ctx.shadowBlur = 0;
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(CX, CY + OUT + 8);
-  ctx.lineTo(CX, CY + OUT + 28);
+  ctx.moveTo(CX, CY + OUT + 28);
+  ctx.lineTo(CX, CY + OUT + 46);
   ctx.stroke();
   ctx.fillStyle = rgba(pal.abstain, 1);
-  ctx.font = `16px ${pal.mono}`;
+  ctx.font = `12px ${pal.mono}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('50 %', CX, CY + OUT + 46);
+  ctx.fillText('50%', CX, CY + OUT + 60);
   ctx.restore();
 }
 
 export function NeonRing({ parts, className }: { parts: Part[]; className?: string }) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
-  // Fill state: the parts on show and when they started filling the ring.
-  const motion = React.useRef({ parts, at: 0 });
+  // The parts on show, the parts they replace (a morph) or none (a fill from empty), and when the change started.
+  const motion = React.useRef<{ parts: Part[]; from: Part[] | null; at: number; sweepAt: number }>({ parts, from: null, at: 0, sweepAt: 0 });
   const redraw = React.useRef<() => void>(() => {});
 
   const key = parts.map((p) => `${p.name}:${p.side}:${p.expected}:${p.share.toFixed(5)}`).join('|');
   React.useEffect(() => {
-    motion.current = { parts, at: performance.now() };
+    const before = motion.current.parts;
+    let at = performance.now();
+    if (!before.length && parts.length) {
+      // The first fill of a session is the intro; after that the ring arrives full.
+      if (sessionStorage.getItem(INTRO_KEY)) at -= FILL_MS;
+      else sessionStorage.setItem(INTRO_KEY, '1');
+    }
+    // The radar's turn starts now, even when the fill is skipped (later visits): the verdict always lands with a sweep.
+    motion.current = { parts, from: before.length && parts.length ? before : null, at, sweepAt: performance.now() };
     redraw.current();
     // `key` stands for the parts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -339,11 +412,24 @@ export function NeonRing({ parts, className }: { parts: Part[]; className?: stri
 
     const paint = (now: number) => {
       const m = motion.current;
-      const fill = reduce.matches ? 1 : ease(Math.min(1, (now - m.at) / FILL_MS));
+      const p = reduce.matches ? 1 : Math.min(1, (now - m.at) / (m.from ? MORPH_MS : FILL_MS));
+      // A morph lays the outgoing parts, shrinking, beside the incoming ones, growing: each side's tube eases from its
+      // old share to its new one and the turn stays full.
+      const k = easeInOut(p);
+      const parts = m.from && p < 1 ? [...m.from.map((x) => ({ ...x, share: x.share * (1 - k) })), ...m.parts.map((x) => ({ ...x, share: x.share * k }))] : m.parts;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      draw(ctx, reduce.matches ? 0 : now / 1000, m.parts, fill, palette);
+      // The radar turns while nothing has landed, then once more as each verdict arrives (a fill or a morph).
+      const since = now - m.sweepAt;
+      const sweep = reduce.matches
+        ? null
+        : !m.parts.length
+          ? ((now / SCAN_LOOP_MS) % 1) * TAU
+          : since < SWEEP_MS
+            ? easeInOut(Math.max(0, since) / SWEEP_MS) * TAU
+            : null;
+      draw(ctx, reduce.matches ? 0 : now / 1000, parts, m.from ? 1 : ease(p), palette, sweep);
     };
     const loop = (now: number) => {
       paint(now);
