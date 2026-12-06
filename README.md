@@ -8,12 +8,12 @@ DAOs already pay delegates to vote and explain their votes (Arbitrum's incentive
 
 - **The promise.** `reserve.mandate-delegates.eth` published on Hedera: "keep at least 9 months of spending in reserve after any commitment".
 - **The proposal.** Commit 30,000 of a 100,000 treasury that spends 10,000 a month: 70,000 would remain, 7 months. The mandate requires **Against**.
-- **The vote.** Reserve recorded **For** with 60 votes ([receipt](https://hashscan.io/testnet/transaction/0x2ae1f8046ccb308bcaf663430bd6b955c2250adf659a4482f3be6c841b5d116b)). The site marks it **Broke its mandate**. This example was injected on purpose to show that the check can fail, and it is labelled as such everywhere.
+- **The vote.** Reserve recorded **For** with 60 votes ([receipt](https://hashscan.io/testnet/transaction/0x2ae1f8046ccb308bcaf663430bd6b955c2250adf659a4482f3be6c841b5d116b)). The site marks it **Mandate broken**. This example was injected on purpose to show that the check can fail, and it is labelled *Injected test case* everywhere.
 - **The consequence.** The holder moved her 60 votes to Growth ([receipt](https://hashscan.io/testnet/transaction/0x902de9217d8976e160bc238363e7c5bf814e3d972f83d7a3de109c07a8baca10)). On the next ballot, Reserve weighs 0 and Growth 100 ([receipt](https://hashscan.io/testnet/transaction/0xe9511ecf8f0203b6e1afc50b4f346c38dbfc19f9694012e9a8ed476d7455a2db)).
 
 ## Try it
 
-- **Site**: https://agentic-markets-ten.vercel.app tells the incident in one scroll. **Live verifier**: https://agentic-markets-ten.vercel.app/verify opens on the incident (*The incident*); then *Open a live ballot*: both AI delegates read it, vote and publish their rationale on their own within a minute. Verdicts are computed in your browser from ENS, the Hedera mirror node and the Governor; no server is trusted.
+- **Site**: https://agentic-markets-ten.vercel.app opens on the incident's verdict and tells it in one scroll. **Live verifier**: https://agentic-markets-ten.vercel.app/verify opens on *The incident* (labelled *Injected test case*): the verdict in one sentence, then *Show the evidence*. *An agent decides* (or https://agentic-markets-ten.vercel.app/verify#live-check) shows the hosted agents deciding on their own: what Claude Haiku proposed, the clause, what was signed and the published rationale. The framed *Live* panel on the right is separate from that history: *Open a live ballot* creates a real proposal and both AI delegates vote on it within a minute. Verdicts are computed in your browser from ENS, the Hedera mirror node and the Governor; no server is trusted.
 - **Agents' live status**: https://backend-production-242101ba.up.railway.app/api/status (balances, last vote, model budget).
 - **Proofs**: [`docs/PROOF.md`](docs/PROOF.md) starts with the five receipts that matter; [`docs/verification.md`](docs/verification.md) says exactly what a verdict attests.
 
@@ -23,7 +23,7 @@ Hedera testnet and Sepolia only: no real funds.
 
 | Requirement | Where to see it | Public receipt |
 |---|---|---|
-| **Hedera**: an AI agent decides and executes an on-chain action on Hedera | *Open a ballot*: two hosted agents vote on their own with `castVoteWithReason` | [Reserve votes against](https://hashscan.io/testnet/transaction/0x95f348603b82cc612475f5a26bcc94b2f5a64ca1eac20804135d198a45816e1d), [Growth votes for](https://hashscan.io/testnet/transaction/0xb82002f04db975d743f113c100559cec38fd111560f211585053b262a0bbaaff) |
+| **Hedera**: an AI agent decides and executes an on-chain action on Hedera | *An agent decides*, or *Open a live ballot*: two hosted agents vote on their own with `castVoteWithReason` | [Reserve votes against](https://hashscan.io/testnet/transaction/0x95f348603b82cc612475f5a26bcc94b2f5a64ca1eac20804135d198a45816e1d), [Growth votes for](https://hashscan.io/testnet/transaction/0xb82002f04db975d743f113c100559cec38fd111560f211585053b262a0bbaaff) |
 | Hedera bonus: decision log on HCS | Each vote's reason cites `hcs:<topic>/<sequence>`, the rationale written by Claude Haiku before the vote | [Reserve's rationale](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11719659/messages/20) |
 | Hedera bonus: guardrails | The numeric rule is replayed before signing; a transfer to an address outside ENS `hedera-beneficiaries` makes both agents abstain | [Proposal to a stranger](https://hashscan.io/testnet/transaction/0x8180f90410a992d7959eb78f9a7ae2517962fcaf5b10440723c9062b71d66879), [Reserve abstains](https://hashscan.io/testnet/transaction/0x66e11a964f1578ea6558ecd1dda845900f84f089ba24a4c8ba1ac927973718e4) |
 | Hedera bonus: multiple agents | Reserve and Growth vote in opposite directions on the same proposal | same as the first row |
@@ -41,10 +41,12 @@ DAOs that already fund delegates could fund AI delegates whose every vote is che
 
 ## Reading the site
 
-- **The ring** shows where the votes went: blue for For, amber for Against. The dashed inner ring shows, under each delegate's votes, what that delegate's mandate required. When every vote is faithful, the two rings match.
-- **Red means one thing**: a vote that broke its mandate. A red scan sweeps the ring over that delegate's votes, its trail in the colour the mandate required. The readout of the side it voted for gives the off-mandate weight and its share of that side. The caption names the delegate, its weight and the expected vote, and its row is marked "Broke its mandate". *Divergent example* is a vote forced on purpose to show that the check can fail.
-- **Open a ballot** creates a real proposal on the testnet Governor; both AI delegates vote on their own within a minute and the ring fills as their votes are confirmed.
-- **Choose who carries the votes** moves the demo holder's votes to the other delegate; it applies from the next ballot.
+- **The verdict comes first**: the sentence at the top states what the selected ballot shows, for example "Reserve voted For with 60 votes. Its 9-month mandate required Against. Only 7 months remained." *Show the evidence* scrolls to how it was computed.
+- **Recorded ballots · history** (left) are ballots already on chain: *The incident* (an injected test case), *An agent decides* (the hosted agents with Claude Haiku), *Unknown beneficiary* (the guardrail: both abstain) and *Next ballot* (after the redelegation). The tag next to each says who cast it.
+- **The screen** draws one lane per delegate: the line's length is the votes it recorded (10 votes per division), the dashed line under it what its mandate required. **Red means one thing**: a vote that broke its mandate.
+- **After this historical incident** marks the redelegation (Reserve 60 → 0, Growth 40 → 100) with its receipt.
+- **Live · Hedera testnet, now** (the framed panel on the right) is not history: *Open a live ballot* creates a real proposal on the testnet Governor, and *Shared demo account · current delegation* shows who carries the demo holder's votes today and lets you move them (from the next ballot). Because anyone can move them, a new live ballot may show 60 / 40 or 0 / 100.
+- **Evidence**: for each delegate, what the model proposed, the clause applied, the vote signed (with its receipt) and the rationale published on HCS, then the arithmetic step by step.
 
 ## Architecture
 
