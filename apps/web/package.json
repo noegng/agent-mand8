@@ -17,6 +17,7 @@
     "@radix-ui/react-tooltip": "^1.4.1",
     "@remixicon/react": "^4.9.0",
     "clsx": "^2.1.1",
+    "lenis": "^1.3.30",
     "merge-refs": "^2.0.1",
     "next": "16.5.0",
     "react": "19.3.1",
