@@ -13,7 +13,7 @@ DAOs already pay delegates to vote and explain their votes (Arbitrum's incentive
 
 ## Try it
 
-- **Site**: https://agentic-markets-ten.vercel.app. Pick *Divergent example* to see the incident, then *Open a ballot*: both AI delegates read it, vote and publish their rationale on their own within a minute. Verdicts are computed in your browser from ENS, the Hedera mirror node and the Governor; no server is trusted.
+- **Site**: https://agentic-markets-ten.vercel.app tells the incident in one scroll. **Live verifier**: https://agentic-markets-ten.vercel.app/verify opens on the incident (*The incident*); then *Open a live ballot*: both AI delegates read it, vote and publish their rationale on their own within a minute. Verdicts are computed in your browser from ENS, the Hedera mirror node and the Governor; no server is trusted.
 - **Agents' live status**: https://backend-production-242101ba.up.railway.app/api/status (balances, last vote, model budget).
 - **Proofs**: [`docs/PROOF.md`](docs/PROOF.md) starts with the five receipts that matter; [`docs/verification.md`](docs/verification.md) says exactly what a verdict attests.
 
@@ -73,7 +73,7 @@ DAOs that already fund delegates could fund AI delegates whose every vote is che
 | `apps/agent` | Railway | The delegate: reads its mandate and the report on HCS, decides, publishes its rationale on HCS, then votes citing it |
 | `apps/backend` | Railway | Runs the agents; opens a ballot and moves the delegation for the demo. Keys stay here |
 | `apps/verifier` | browser | Recomputes every verdict without trusting the backend: *faithful*, *divergent* or *pending* (missing evidence) |
-| `apps/web` | Vercel | Ballots, mandates, votes and verdicts |
+| `apps/web` | Vercel | `/`: the incident as a landing page. `/verify`: ballots, mandates, votes and verdicts, recomputed in the browser |
 | ENS (Sepolia, ENSv2) | `mandate-delegates.eth` | Directory: the Governor, the report topic, and for each delegate its Hedera address (ENSIP-11) and mandate topic |
 
 ## How the delegate decides
