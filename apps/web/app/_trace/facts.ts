@@ -3,7 +3,7 @@
 import deployment from '../../../../deployments/testnet.json';
 
 export const HASHSCAN = 'https://hashscan.io/testnet';
-export const REPO_URL = 'https://github.com/noegng/agentic-markets';
+export const REPO_URL = 'https://github.com/noegng/agent-mand8';
 
 export const product = {
   name: 'Agent Mand8',
@@ -39,7 +39,7 @@ export const verdicts = [
 
 /** The incident (an explicitly labelled injected example): Reserve votes For when its mandate requires Against. */
 export const incident = {
-  label: 'Injected example',
+  label: 'Injected test case',
   delegate: 'Reserve',
   clause: 'minimum reserve',
   needs: 9,

@@ -80,6 +80,14 @@ export function useVerifier() {
     );
   }, []);
 
+  // A recorded ballot can be linked to: /verify#live-check opens on the agents' own decision. The hash only exists in
+  // the browser, so it is read once after hydration rather than during render (which also runs on the server).
+  React.useEffect(() => {
+    const want = decodeURIComponent(window.location.hash.slice(1));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from the URL, an external value
+    if (recorded.some((b) => b.label === want)) setSelected(want);
+  }, []);
+
   React.useEffect(() => read(ballot, attempt), [read, ballot, attempt]);
   // The incident's follow-up is one click away on arrival: read it ahead once the first ballot is in.
   const firstIn = Object.keys(readings).length > 0;

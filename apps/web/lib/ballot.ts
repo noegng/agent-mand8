@@ -14,8 +14,9 @@ import { delegateName, local, verdictRows } from './scenario';
 export type Origin = 'injected' | 'autonomous' | 'scripted' | 'live';
 export type Ballot = { label: string; proposalId: string; title: string; note: string; origin: Origin };
 
-// The recorded ballots on show, in order: the incident first (the page opens on it), its consequence, the agent
-// refusing an unknown beneficiary, then a faithful split decided live by the model. Ids and summaries come from
+// The recorded ballots on show, in order: the incident first (the page opens on it: the verifier catches a broken
+// mandate), then the hosted agents deciding on their own with Claude Haiku, the guardrail refusing an unknown
+// beneficiary, and last the incident's consequence on the next snapshot. Ids and summaries come from
 // deployments/evidence.json, the curated evidence index; the verdicts themselves are recomputed in the browser.
 const SHOWN: [id: string, title: string, note?: string][] = [
   [
@@ -23,9 +24,9 @@ const SHOWN: [id: string, title: string, note?: string][] = [
     'The incident',
     'Reserve promised to keep 9 months of spending. This proposal leaves 7, so its mandate required Against; it voted For with 60 votes. Cast on purpose, to show that the check catches a delegate breaking its word.',
   ],
-  ['next-snapshot', 'Next ballot'],
+  ['live-check', 'An agent decides'],
   ['unknown-beneficiary', 'Unknown beneficiary'],
-  ['live-check', 'Live check'],
+  ['next-snapshot', 'Next ballot'],
 ];
 export const ballots: Ballot[] = SHOWN.map(([id, title, note]) => {
   const c = evidence.cases.find((x) => x.id === id);

@@ -1,9 +1,11 @@
 'use client';
-// The live verifier, Scope layout: the ballots in memory on the left, the selected one on an oscilloscope screen (one
-// lane per delegate, the recorded weight drawn against what its mandate required), the actions on the right, and the
-// calculation behind each verdict below. The story itself is told on the landing page; this page is the instrument.
+// The live verifier, Scope layout. The selected ballot's conclusion comes first, in one sentence, with the evidence as
+// the main action. Below it: the recorded ballots (history) on the left, the selected one on an oscilloscope screen
+// (one lane per delegate, the recorded weight drawn against what its mandate required), and on the right a separate
+// live panel for what happens now on the shared demo account. The decision and calculation behind each verdict close it.
 import * as React from 'react';
-import type { RowView, BallotView } from '@/lib/ballot';
+import { INCIDENT, type RowView, type BallotView } from '@/lib/ballot';
+import { clauseLabel } from '@/lib/scenario';
 import {
   Root,
   TopBar,
@@ -17,8 +19,11 @@ import {
   Legend,
   summaryOf,
   workings,
-  authorOf,
   missingText,
+  headline,
+  proposedBy,
+  AGENT_CASE,
+  type Step,
   channel,
   channelNo,
   ORIGIN,
@@ -82,7 +87,14 @@ function Facts({ row, view }: { row: RowView; view: BallotView }) {
       <div className='min-w-0 text-[15px] leading-[1.5] break-words'>{val}</div>
     </div>
   );
+  const receipt = (st?: Step) =>
+    st?.hrefLabel && (
+      <div className='mt-1 text-[13px]'>{st.href ? <Ext href={st.href}>{st.hrefLabel}</Ext> : <span className='text-[color:var(--dim)]'>{st.hrefLabel}</span>}</div>
+    );
   const w = workings(row, view);
+  const step = (label: string) => w?.steps.find((st) => st.label === label);
+  const calc = w?.steps.filter((st) => st.label !== 'Rationale' && st.label !== 'Vote') ?? [];
+  const proposed = proposedBy(row);
   return (
     <section aria-label={`${channelNo(row.name)} ${row.name}`}>
       <div className='flex min-h-11 items-center justify-between gap-3 border-b border-[color:var(--frame)] pb-3' style={{ color: channel(row.name) }}>
@@ -92,16 +104,43 @@ function Facts({ row, view }: { row: RowView; view: BallotView }) {
         <VerdictTag status={v.status} />
       </div>
       {line('ENS', <span className={s.mono}>{m?.ens ?? '—'}</span>)}
-      {line('Required', v.status === 'pending' ? missingText(row) : m?.mandate ? `At least ${m.mandate.minimumMonths} months · ${VOTE[v.expected]}` : VOTE[v.expected])}
-      {v.status !== 'pending' && line('Recorded', `${VOTE[v.recorded.vote]} · ${fmt(v.recorded.weight)} votes`)}
-      {row.rationale && line('Author', authorOf(row.rationale.explanation))}
-      {w?.steps.map((st, i) => (
+      <Legend className='mt-6 mb-1 block text-[color:var(--dim)]'>The decision</Legend>
+      {proposed && line('Model', proposed)}
+      {v.status === 'pending' ? (
+        line('Required', missingText(row))
+      ) : (
+        <>
+          {line('Clause', `${clauseLabel[v.clause]}${m?.mandate && v.clause === 'minimum-reserve' ? ` (${m.mandate.minimumMonths} months)` : ''} → ${VOTE[v.expected]}`)}
+          {line(
+            'Signed',
+            <>
+              <span>
+                {VOTE[v.recorded.vote]} · {fmt(v.recorded.weight)} votes
+              </span>
+              {receipt(step('Vote'))}
+            </>,
+          )}
+        </>
+      )}
+      {line(
+        'Rationale',
+        row.rationale ? (
+          <>
+            <span>“{row.rationale.explanation}”</span>
+            {receipt(step('Rationale'))}
+          </>
+        ) : (
+          <span className='text-[color:var(--dim)]'>Not found.</span>
+        ),
+      )}
+      {calc.length > 0 && <Legend className='mt-6 mb-1 block text-[color:var(--dim)]'>The calculation</Legend>}
+      {calc.map((st, i) => (
         <React.Fragment key={st.label}>
           {line(
             `${i + 1} ${st.label}`,
             <>
               <span>{st.text}</span>
-              <div className='mt-1 text-[13px]'>{st.href ? <Ext href={st.href}>{st.hrefLabel}</Ext> : <span className='text-[color:var(--dim)]'>{st.hrefLabel}</span>}</div>
+              {receipt(st)}
             </>,
           )}
         </React.Fragment>
@@ -135,23 +174,67 @@ export default function Page() {
   const view = v.view;
   const sum = view ? summaryOf(view) : null;
   const rows = view ? view.rows : [];
+  const history = v.list.filter((b) => b.label !== LIVE);
+  const live = v.list.find((b) => b.label === LIVE) ?? null;
+  const head = headline(v.ballot, view);
+  const injected = v.ballot.origin === 'injected';
+  const at = history.findIndex((b) => b.label === v.ballot.label);
 
   return (
     <Root>
       <style>{GROW}</style>
       <TopBar v={v} />
       <main className='mx-auto max-w-[1440px] px-5 pt-[44px] pb-20 lg:px-12'>
-        <div className='flex flex-wrap items-baseline gap-x-4 gap-y-1 pt-8 pb-6'>
-          <h1 className={cx(s.display, 'text-[28px]')}>Live verifier</h1>
-          <p className='text-[14px] text-[color:var(--dim)]'>Each vote, recomputed in your browser against its published mandate.</p>
-        </div>
+        {/* The conclusion first: what happened on the selected ballot, in one sentence, and the way to check it. */}
+        <section aria-labelledby='verdict' className='flex flex-col gap-5 pt-10 pb-12 lg:pt-12'>
+          <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
+            <Legend className='text-[color:var(--dim)]'>{v.isLive ? 'Live ballot · opened from this site' : `M${at + 1} · ${v.ballot.title}`}</Legend>
+            <span
+              className={cx(s.legend, 'inline-flex h-7 items-center border px-2.5 whitespace-nowrap')}
+              style={{ borderColor: injected ? 'var(--red)' : 'var(--frame)', color: injected ? 'var(--red)' : 'var(--dim)' }}
+            >
+              {ORIGIN[v.ballot.origin]}
+            </span>
+          </div>
+          <h1 id='verdict' className={cx(s.display, 'max-w-[34ch] text-[clamp(1.75rem,3.1vw,2.75rem)] leading-[1.15]')}>
+            {head.broken && <span aria-hidden className='mr-3 inline-block size-3 -translate-y-1 bg-[color:var(--red)] align-middle' />}
+            {head.text}
+          </h1>
+          {/* For the agents' own ballots, who decided: the model's proposal and whether the rule confirmed it. */}
+          {(v.ballot.origin === 'autonomous' || v.ballot.origin === 'live') && rows.some((r) => proposedBy(r)) && (
+            <ul className='flex flex-col gap-1 text-[15px] leading-[1.5] text-[color:var(--dim)]'>
+              {rows.map((r) => {
+                const p = proposedBy(r);
+                return p ? (
+                  <li key={r.name}>
+                    <span className={s.mono} style={{ color: channel(r.name) }}>
+                      {channelNo(r.name)} {r.name}
+                    </span>{' '}
+                    · {p}, then signed and published why.
+                  </li>
+                ) : null;
+              })}
+            </ul>
+          )}
+          <div className='flex flex-wrap items-center gap-x-6 gap-y-3'>
+            <a href='#evidence' className={cx(s.key, s.keyPrimary)}>
+              Show the evidence <span aria-hidden>↓</span>
+            </a>
+            {v.ballot.label === INCIDENT && (
+              <button type='button' onClick={() => v.select(AGENT_CASE)} className={cx(s.link, 'relative py-3 text-[15px]')}>
+                Next: the agents decide on their own →
+              </button>
+            )}
+            <StateLamp v={v} />
+          </div>
+        </section>
 
         <div className='grid grid-cols-1 gap-x-8 gap-y-8 lg:grid-cols-12'>
-          {/* Memory */}
-          <nav aria-label='Ballots' className='min-w-0 lg:col-span-3'>
-            <Legend className='mb-3 block text-[color:var(--dim)]'>Memory</Legend>
+          {/* History: ballots already recorded on chain. */}
+          <nav aria-label='Recorded ballots' className='min-w-0 lg:col-span-3'>
+            <Legend className='mb-3 block text-[color:var(--dim)]'>Recorded ballots · history</Legend>
             <div className='-mx-5 flex snap-x snap-mandatory gap-2 overflow-x-auto px-5 pb-2 lg:mx-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:px-0 lg:pb-0'>
-              {v.list.map((b, i) => {
+              {history.map((b, i) => {
                 const on = b.label === v.ballot.label;
                 const red = b.origin === 'injected';
                 return (
@@ -172,10 +255,7 @@ export default function Page() {
                     />
                     <span className={cx(s.legend, 'pt-0.5 text-[color:var(--dim)]')}>M{i + 1}</span>
                     <span className='min-w-0 flex-1'>
-                      <span className='flex items-center gap-2 text-[15px] leading-[1.3]'>
-                        {b.label === LIVE && <span aria-hidden className='size-2 shrink-0 bg-[color:var(--ch1)]' />}
-                        {b.title}
-                      </span>
+                      <span className='block text-[15px] leading-[1.3]'>{b.title}</span>
                       <span className={cx(s.legend, 'mt-1 block')} style={{ color: red ? 'var(--red)' : 'var(--dim)' }}>
                         {ORIGIN[b.origin]}
                       </span>
@@ -188,43 +268,46 @@ export default function Page() {
 
           {/* Screen */}
           <div className='min-w-0 lg:col-span-6'>
-            <div className='relative mt-8'>
-              <div role='group' className={s.screen} style={{ aspectRatio: '4 / 3' }} aria-label='Recorded votes against what each mandate required'>
-                <div className={cx(s.screenHead, s.legend)}>
-                  <span>
-                    #{short(v.ballot.proposalId)} · {view ? sum!.action : '…'}
-                  </span>
-                  <span>10 votes / div</span>
-                </div>
-                {view ? (
-                  <div key={`${v.ballot.label}:${view.source}`}>
-                    {rows.slice(0, 2).map((r, i) => (
-                      <Lane key={r.name} row={r} view={view} top={i === 0 ? 35 : 65} />
-                    ))}
-                  </div>
-                ) : (
-                  <div aria-hidden>
-                    {[35, 65].map((t) => (
-                      <div key={t} className='absolute inset-x-0 px-3' style={{ top: `${t}%` }}>
-                        <div className='h-0.5 w-1/3 bg-[color:var(--grid)] motion-safe:animate-pulse' />
-                      </div>
-                    ))}
-                  </div>
-                )}
+            <div role='group' className={s.screen} style={{ aspectRatio: '4 / 3' }} aria-label='Recorded votes against what each mandate required'>
+              <div className={cx(s.screenHead, s.legend)}>
+                <span>
+                  #{short(v.ballot.proposalId)} · {view ? sum!.action : '…'}
+                </span>
+                <span>10 votes / div</span>
               </div>
+              {view ? (
+                <div key={`${v.ballot.label}:${view.source}`}>
+                  {rows.slice(0, 2).map((r, i) => (
+                    <Lane key={r.name} row={r} view={view} top={i === 0 ? 35 : 65} />
+                  ))}
+                </div>
+              ) : (
+                <div aria-hidden>
+                  {[35, 65].map((t) => (
+                    <div key={t} className='absolute inset-x-0 px-3' style={{ top: `${t}%` }}>
+                      <div className='h-0.5 w-1/3 bg-[color:var(--grid)] motion-safe:animate-pulse' />
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-            <div className='mt-4 flex min-h-[44px] flex-col justify-center gap-2'>
-              <p className='text-[15px] leading-[1.5] text-[color:var(--dim)]'>
-                {sum ? (
-                  <>
-                    {sum.action} · <span className={s.mono}>{sum.left}</span> months left · snapshot <span className={s.mono}>{sum.snapshot}</span>
-                  </>
-                ) : (
-                  'Reading the ballot…'
-                )}
+            <p className='mt-4 text-[15px] leading-[1.5] text-[color:var(--dim)]'>
+              {sum ? (
+                <>
+                  {sum.action} · <span className={s.mono}>{sum.left}</span> months left · snapshot <span className={s.mono}>{sum.snapshot}</span>
+                </>
+              ) : (
+                'Reading the ballot…'
+              )}
+            </p>
+            {v.checked && (
+              <p className='mt-2 flex flex-wrap items-baseline gap-x-4 text-[14px] leading-[1.5] text-[color:var(--dim)]'>
+                {v.checked}
+                <button type='button' onClick={v.retry} disabled={v.rereading} className={cx(s.link, 'relative py-2 before:absolute before:-inset-y-1 before:inset-x-0')}>
+                  Verify again
+                </button>
               </p>
-              <StateLamp v={v} />
-            </div>
+            )}
             {v.state === 'local' && (
               <p role='alert' className='mt-3 flex flex-wrap items-center gap-x-4 border border-[color:var(--red)] px-4 py-3 text-[14px] leading-[1.5]'>
                 <span className='min-w-0 flex-1'>Hedera or ENS did not answer: this is the local example, same rule, identifiers not on chain.</span>
@@ -238,28 +321,52 @@ export default function Page() {
               </p>
             )}
             {v.waiting && <p className={cx(s.legend, 'mt-3 text-[color:var(--ch1)]')}>Waiting for both delegates to vote…</p>}
-            <Consequence ballot={v.ballot} select={v.select} className='mt-4' />
+            <Consequence ballot={v.ballot} select={v.select} className='mt-5' />
           </div>
 
-          {/* Actions */}
-          <aside className='flex min-w-0 flex-col gap-8 lg:col-span-3'>
+          {/* Live: what happens now, on the shared demo account. Framed apart from the history. */}
+          <aside aria-labelledby='live-head' className='flex min-w-0 flex-col gap-6 border border-[color:var(--frame)] p-5 lg:col-span-3 lg:self-start'>
+            <div className='flex flex-col gap-2'>
+              <h2 id='live-head' className={cx(s.legend, 'flex items-center gap-2 text-[color:var(--ch1)]')}>
+                <span aria-hidden className='size-2 bg-current' />
+                Live · Hedera testnet, now
+              </h2>
+              <p className='text-[14px] leading-[1.5] text-[color:var(--dim)]'>Not part of the history on the left: what you do here happens now, on the shared demo account.</p>
+            </div>
             <OpenControl v={v} />
-            <div className='flex flex-col gap-3 border-t border-[color:var(--grid)] pt-6'>
-              <h2 className={cx(s.display, 'text-[18px]')}>Who carries the demo holder’s votes</h2>
+            {live && (
+              <button
+                type='button'
+                aria-pressed={v.isLive}
+                onClick={() => v.select(LIVE)}
+                className={cx(
+                  'relative flex min-h-[56px] items-start gap-3 border border-[color:var(--frame)] py-2.5 pr-3 pl-5 text-left transition-colors duration-150 ease-out',
+                  v.isLive ? 'bg-[color:var(--grid)]' : 'hover:bg-[color:var(--grid)]/50',
+                )}
+              >
+                <span aria-hidden className='absolute inset-y-0 left-0 w-0.5 bg-[color:var(--ch1)]' style={{ opacity: v.isLive ? 1 : 0 }} />
+                <span className='min-w-0 flex-1'>
+                  <span className='flex items-center gap-2 text-[15px] leading-[1.3]'>
+                    <span aria-hidden className='size-2 shrink-0 bg-[color:var(--ch1)]' />
+                    Live ballot
+                  </span>
+                  <span className={cx(s.legend, 'mt-1 block text-[color:var(--dim)]')}>
+                    #{short(live.proposalId)} · {ORIGIN.live}
+                  </span>
+                </span>
+              </button>
+            )}
+            <div className='flex flex-col gap-3 border-t border-[color:var(--grid)] pt-5'>
+              <Legend className='text-[color:var(--dim)]'>Shared demo account · current delegation</Legend>
+              <h3 className={cx(s.display, 'text-[18px]')}>Who carries the demo holder’s votes</h3>
               <DelegationControl d={d} />
             </div>
-            {v.checked && (
-              <div className='flex flex-col items-start gap-3 border-t border-[color:var(--grid)] pt-6'>
-                <p className='text-[14px] leading-[1.5] text-[color:var(--dim)]'>{v.checked}</p>
-                <Key onClick={v.retry} busy={v.rereading}>Verify again</Key>
-              </div>
-            )}
           </aside>
         </div>
 
-        {/* Measurements */}
-        <section className='mt-14 border-t border-[color:var(--frame)] pt-4' aria-label='Measurements'>
-          <Legend className='mb-4 block text-[color:var(--dim)]'>Measurements</Legend>
+        {/* Evidence: per delegate, what the model proposed, the clause, what was signed and the published rationale, then the arithmetic. */}
+        <section id='evidence' className='mt-14 border-t border-[color:var(--frame)] pt-4' aria-label='Evidence'>
+          <Legend className='mb-4 block text-[color:var(--dim)]'>Evidence · recomputed in your browser</Legend>
           <div className='grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-2'>
             {view ? rows.map((r) => <Facts key={r.name} row={r} view={view} />) : (
               <>

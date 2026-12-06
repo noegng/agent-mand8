@@ -21,7 +21,7 @@ export const VOTE: Record<Vote, string> = { for: 'For', against: 'Against', abst
 export const day = (seconds: string) => fromSeconds(seconds).toLocaleString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' UTC';
 
 export const ORIGIN: Record<Origin, string> = {
-  injected: 'Injected example',
+  injected: 'Injected test case',
   autonomous: 'Decided by the hosted agents',
   scripted: 'Recorded by a demo script',
   live: 'Opened from this site',
@@ -220,6 +220,53 @@ export function workings(row: RowView, view: BallotView): { steps: Step[]; concl
   return { steps, broken, conclusion: `Required ${VOTE[verdict.expected]}, recorded ${VOTE[verdict.recorded.vote]}: ${broken ? 'mandate broken' : 'mandate kept'}.` };
 }
 
+/** The recorded ballot where the hosted agents decide on their own, with the model: shown right after the incident. */
+export const AGENT_CASE = 'live-check';
+
+type Done = RowView & { verdict: Exclude<Verdict, { status: 'pending' }> };
+const isDone = (r: RowView): r is Done => r.verdict.status !== 'pending';
+const and = new Intl.ListFormat('en', { type: 'conjunction' });
+
+/**
+ * The selected ballot's conclusion in one sentence, the first thing the page says. Before the chain is read, the
+ * incident (a fixed, labelled test case) states its known outcome; the state lamp beside it says it is being verified.
+ */
+export function headline(ballot: Ballot, view: BallotView | null): { text: string; broken: boolean } {
+  if (!view) {
+    return ballot.label === INCIDENT
+      ? { text: 'Reserve voted For with 60 votes. Its 9-month mandate required Against. Only 7 months remained.', broken: true }
+      : { text: `Reading “${ballot.title}” from Hedera…`, broken: false };
+  }
+  const left = remainingMonths(view);
+  const months = (name: string) => view.mandates.find((m) => m.name === name)?.mandate?.minimumMonths;
+  const done = view.rows.filter(isDone);
+  const broken = done.find((r) => r.verdict.status === 'divergent');
+  if (broken) {
+    const v = broken.verdict;
+    const n = months(broken.name);
+    const tail = left !== null && v.clause === 'minimum-reserve' ? ` Only ${left} months remained.` : '';
+    return { broken: true, text: `${broken.name} voted ${VOTE[v.recorded.vote]} with ${fmt(v.recorded.weight)} votes. ${n !== undefined ? `Its ${n}-month mandate` : 'Its mandate'} required ${VOTE[v.expected]}.${tail}` };
+  }
+  if (done.length === 0) return { text: 'Waiting for both delegates to vote.', broken: false };
+  if (done.every((r) => r.verdict.clause === 'unknown-action')) {
+    return { text: 'Both agents abstained: the proposal pays an address outside the beneficiaries published on ENS.', broken: false };
+  }
+  const votes = and.format(done.map((r) => `${r.name} voted ${VOTE[r.verdict.recorded.vote]} with ${fmt(r.verdict.recorded.weight)}`));
+  const rest = done.length < view.rows.length ? ' Waiting for the other delegate.' : '';
+  return { text: `${votes}, each as its own mandate required.${left !== null ? ` ${left} months of spending would remain.` : ''}${rest}`, broken: false };
+}
+
+/** What the model proposed for this vote, read from how the published rationale starts (see authorOf). */
+export function proposedBy(row: RowView): string | null {
+  if (!row.rationale || row.verdict.status === 'pending') return null;
+  const e = row.rationale.explanation;
+  if (/^INJECTED/.test(e)) return 'Not asked: this vote was injected by a script';
+  const guard = e.match(/^Rule guard: the model proposed (for|against|abstain)/);
+  if (guard) return `Claude Haiku proposed ${VOTE[guard[1] as Vote]}; the rule overruled it before signing`;
+  if (/^Rule-only|réserve restante/.test(e)) return 'Not asked: the rule decided alone';
+  return `Claude Haiku proposed ${VOTE[row.verdict.recorded.vote]}; the rule agreed`;
+}
+
 /** Who wrote a rationale, read from how it starts (the model, the rule alone, the rule overruling the model, or a script). */
 export function authorOf(explanation: string) {
   if (/^INJECTED/.test(explanation)) return 'Injected by a script';
@@ -235,7 +282,9 @@ export function Consequence({ ballot, select, className }: { ballot: Ballot; sel
   if (ballot.label !== INCIDENT && ballot.label !== NEXT_BALLOT) return null;
   const incident = ballot.label === INCIDENT;
   return (
-    <p className={cx('flex flex-wrap items-baseline gap-x-4 gap-y-2 text-[15px] text-[color:var(--dim)]', className)}>
+    <div className={cx('flex flex-col gap-1.5', className)}>
+    <Legend className='text-[color:var(--dim)]'>After this historical incident</Legend>
+    <p className='flex flex-wrap items-baseline gap-x-4 gap-y-2 text-[15px] text-[color:var(--dim)]'>
       <span className={s.mono}>
         <span style={{ color: 'var(--ch1)' }}>CH1 60 → 0</span> · <span style={{ color: 'var(--ch2)' }}>CH2 40 → 100</span>
       </span>
@@ -244,6 +293,7 @@ export function Consequence({ ballot, select, className }: { ballot: Ballot; sel
         {incident ? 'Next ballot →' : '← The incident'}
       </button>
     </p>
+    </div>
   );
 }
 
@@ -252,7 +302,7 @@ export function OpenControl({ v, className }: { v: Verifier; className?: string 
   return (
     <div className={cx('flex flex-col items-start gap-3', className)}>
       {v.canOpen && (
-        <Key primary onClick={v.open} busy={v.opening.status === 'sending'}>
+        <Key onClick={v.open} busy={v.opening.status === 'sending'}>
           Open a live ballot
         </Key>
       )}
