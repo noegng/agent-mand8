@@ -104,36 +104,42 @@ export default function Trace() {
         <section id='top' data-section-name='hero' className={cx(wrap, split, 'min-h-[100svh] pt-28 pb-16 lg:pt-32')}>
           <div className={cx(textCol, 'justify-between gap-12')}>
             <div className='flex flex-col gap-8'>
-              <p className={cx(s.legend, s.fade, 'text-[color:var(--dim)]')} style={{ '--d': '80ms' } as React.CSSProperties}>
-                {product.code} · mandate verifier · {product.network}
+              <p className={cx(s.legend, s.fade, 'flex flex-wrap items-center gap-x-3 gap-y-2 text-[color:var(--dim)]')} style={{ '--d': '80ms' } as React.CSSProperties}>
+                <span>{product.code} · mandate verifier</span>
+                <span className='inline-flex h-7 items-center border border-[color:var(--red)] px-2.5 text-[color:var(--red)]'>{incident.label}</span>
               </p>
-              <h1 className={cx(s.display, 'text-[clamp(3rem,6.3vw,6.5rem)]')}>
+              {/* The verdict is the headline: who, how many votes, what it promised, what was left. */}
+              <h1 className={cx(s.display, 'text-[clamp(2.5rem,4.4vw,4.75rem)]')}>
                 <span className={s.line} style={{ '--i': 0 } as React.CSSProperties}>
-                  Trigger on
+                  Reserve promised
                 </span>
                 <span className={s.line} style={{ '--i': 1 } as React.CSSProperties}>
-                  the mandate.
+                  {incident.needs} months.
                 </span>
                 <span className={s.line} style={{ '--i': 2, color: 'var(--ch1)' } as React.CSSProperties}>
-                  Measure
+                  {incident.left} remained.
                 </span>
-                <span className={s.line} style={{ '--i': 3, color: 'var(--ch1)' } as React.CSSProperties}>
-                  the vote.
+                <span className={s.line} style={{ '--i': 3, color: 'var(--red)' } as React.CSSProperties}>
+                  It voted {incident.recorded}
+                </span>
+                <span className={s.line} style={{ '--i': 4, color: 'var(--red)' } as React.CSSProperties}>
+                  with {incident.weight} votes.
                 </span>
               </h1>
             </div>
             <div className={cx(s.fade, 'flex flex-col gap-8')} style={{ '--d': '520ms' } as React.CSSProperties}>
               <p className={body}>
-                AI delegates vote on a treasury for the holders who chose them. Each one publishes its rule on Hedera before the ballot opens.
-                The live verifier reads the chain and checks every vote against that rule, in your browser.
+                Its own mandate, published on Hedera before the ballot, required Against: the treasury had to keep {incident.needs} months of
+                spending. Your browser checks every AI delegate’s vote against its mandate, and caught this one. The breach was staged on purpose
+                and is labelled as such; the agents’ own votes are on the same page.
               </p>
-              <div className='flex flex-wrap gap-3'>
+              <div className='flex flex-wrap items-center gap-x-6 gap-y-3'>
                 <Link href='/verify' className={cx(s.key, s.keyPrimary)}>
-                  Open the live verifier <span aria-hidden>→</span>
+                  See the evidence <span aria-hidden>→</span>
                 </Link>
-                <a href={REPO_URL} target='_blank' rel='noreferrer' className={cx(s.key, s.keyGhost)}>
-                  Read the source <span aria-hidden>↗</span>
-                </a>
+                <Link href={'/verify#live-check' as '/verify'} className={cx(s.link, 'py-3 text-[15px]')}>
+                  Watch the agents decide on their own →
+                </Link>
               </div>
             </div>
           </div>
@@ -347,8 +353,12 @@ export default function Trace() {
               <span style={{ color: 'var(--ch1)' }}>{incident.move.from}</span>
               <span style={{ color: 'var(--ch2)' }}>{incident.move.to}</span>
             </p>
-            <Link href='/verify' className={cx(s.key, s.keyPrimary, 'w-fit')}>
-              Open the live verifier <span aria-hidden>→</span>
+            <p className={body}>
+              That is the verifier catching a fault. Next, the agents at work: two delegates read a real proposal, ask Claude Haiku, check its
+              answer against their own rule, sign and publish why.
+            </p>
+            <Link href={'/verify#live-check' as '/verify'} className={cx(s.key, s.keyPrimary, 'w-fit')}>
+              Watch the agents decide <span aria-hidden>→</span>
             </Link>
           </div>
           <Screen wave='handoff' title='CH1 + CH2 · votes carried' scale='10 votes / div' className={cx(screenCol, 'h-[90svh] min-h-[600px]')}>
