@@ -262,7 +262,7 @@ export function proposedBy(row: RowView): string | null {
   const e = row.rationale.explanation;
   if (/^INJECTED/.test(e)) return 'Not asked: this vote was injected by a script';
   const guard = e.match(/^Rule guard: the model proposed (for|against|abstain)/);
-  if (guard) return `Claude Haiku proposed ${VOTE[guard[1] as Vote]}; the rule overruled it before signing`;
+  if (guard) return `Claude Haiku proposed ${VOTE[guard[1] as Vote]}; the rule overruled it`;
   if (/^Rule-only|réserve restante/.test(e)) return 'Not asked: the rule decided alone';
   return `Claude Haiku proposed ${VOTE[row.verdict.recorded.vote]}; the rule agreed`;
 }

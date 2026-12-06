@@ -210,7 +210,7 @@ export default function Page() {
                     <span className={s.mono} style={{ color: channel(r.name) }}>
                       {channelNo(r.name)} {r.name}
                     </span>{' '}
-                    · {p}, then signed and published why.
+                    · {p}. Rationale published on Hedera first, then the vote signed.
                   </li>
                 ) : null;
               })}

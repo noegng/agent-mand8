@@ -111,10 +111,10 @@ export default function Trace() {
               {/* The verdict is the headline: who, how many votes, what it promised, what was left. */}
               <h1 className={cx(s.display, 'text-[clamp(2.5rem,4.4vw,4.75rem)]')}>
                 <span className={s.line} style={{ '--i': 0 } as React.CSSProperties}>
-                  Reserve promised
+                  Reserve, an AI delegate,
                 </span>
                 <span className={s.line} style={{ '--i': 1 } as React.CSSProperties}>
-                  {incident.needs} months.
+                  promised {incident.needs} months.
                 </span>
                 <span className={s.line} style={{ '--i': 2, color: 'var(--ch1)' } as React.CSSProperties}>
                   {incident.left} remained.
