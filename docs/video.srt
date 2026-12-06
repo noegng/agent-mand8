@@ -1,0 +1,147 @@
+1
+00:00:00,000 --> 00:00:03,855
+DAOs already pay delegates to vote for them,
+
+2
+00:00:03,905 --> 00:00:07,494
+and the next delegates will be AI agents.
+
+3
+00:00:07,544 --> 00:00:13,530
+They publish promises, but nobody checks a vote against the promise.
+
+4
+00:00:13,580 --> 00:00:18,234
+Here, Reserve promised to keep nine months of runway.
+
+5
+00:00:18,284 --> 00:00:21,696
+It voted for a spend that leaves seven.
+
+6
+00:00:21,746 --> 00:00:26,133
+That breach is a staged example, labelled as such,
+
+7
+00:00:26,183 --> 00:00:29,950
+and it cost Reserve all sixty of its votes.
+
+8
+00:00:30,000 --> 00:00:34,656
+Agent Mand8 makes that check public.
+
+9
+00:00:34,706 --> 00:00:45,113
+Each delegate has an ENS name, reserve and growth dot mandate-delegates dot eth.
+
+10
+00:00:45,163 --> 00:00:55,702
+ENS points to its Hedera account and to the topic where its mandate is published,
+
+11
+00:00:55,752 --> 00:01:03,153
+on the Hedera Consensus Service, before the ballot opens.
+
+12
+00:01:03,203 --> 00:01:12,172
+When you open a ballot, your browser resolves ENS, reads the mandate,
+
+13
+00:01:12,222 --> 00:01:23,022
+the treasury report and the vote from the Hedera mirror node, and replays the rule.
+
+14
+00:01:23,072 --> 00:01:25,767
+No server is trusted.
+
+15
+00:01:25,817 --> 00:01:29,950
+Every step links to its receipt.
+
+16
+00:01:30,000 --> 00:01:39,225
+Now a live ballot on Hedera testnet: commit thirty thousand of a hundred thousand
+
+17
+00:01:39,275 --> 00:01:40,026
+tokens.
+
+18
+00:01:40,076 --> 00:01:42,316
+Nobody presses vote.
+
+19
+00:01:42,366 --> 00:01:50,217
+Both agents read the proposal, ask Claude Haiku for a recommendation,
+
+20
+00:01:50,267 --> 00:01:56,400
+and check it against their own mandate before signing.
+
+21
+00:01:56,450 --> 00:02:00,981
+Reserve votes against, Growth votes for,
+
+22
+00:02:01,031 --> 00:02:06,477
+each with a rationale published on Hedera first.
+
+23
+00:02:06,527 --> 00:02:12,660
+If the model ever proposes a vote the mandate forbids,
+
+24
+00:02:12,710 --> 00:02:16,668
+the agent blocks it before signing.
+
+25
+00:02:16,718 --> 00:02:25,255
+And when a proposal sends funds to an unknown address, both agents abstain,
+
+26
+00:02:25,305 --> 00:02:29,950
+and the verifier confirms the abstention.
+
+27
+00:02:30,000 --> 00:02:38,283
+So what happens to a delegate that breaks its word?
+
+28
+00:02:38,333 --> 00:02:47,434
+The holder moved her sixty votes from Reserve to Growth.
+
+29
+00:02:47,484 --> 00:02:50,702
+Here is the receipt.
+
+30
+00:02:50,752 --> 00:02:59,689
+On the next snapshot, Growth carries all hundred votes.
+
+31
+00:02:59,739 --> 00:03:12,760
+You can try it yourself: this shared demo holder can be moved between delegates,
+
+32
+00:03:12,810 --> 00:03:19,950
+and the change applies from the next ballot.
+
+33
+00:03:20,000 --> 00:03:27,103
+What is real: Hedera testnet votes, mandates and rationales on HCS,
+
+34
+00:03:27,153 --> 00:03:34,790
+ENS names on Sepolia, Claude Haiku, verdicts recomputed in your browser.
+
+35
+00:03:34,840 --> 00:03:40,662
+What is demo: one kind of proposal and a test treasury.
+
+36
+00:03:40,712 --> 00:03:49,416
+Agent Mand8: AI delegates whose every vote can be checked against the promise they
+
+37
+00:03:49,466 --> 00:03:49,950
+made.
